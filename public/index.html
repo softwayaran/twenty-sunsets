@@ -86,95 +86,22 @@ input{width:100%;height:50px;border-radius:12px;border:3px solid #c99a55;backgro
 </style></head><body>
 <div id="bg"></div>
 <div id="app"></div>
+<script src="rules.js"></script>
+<script src="bots.js"></script>
 <script>
 {
+// The rules live in rules.js. This file is only the screens.
+const R=TwentySunsets,Bots=TwentySunsetsBots,{COST,CARDS,MAGIC}=R,MATS=R.MATERIALS;
 // ---------- pictures ----------
 const IC={
 heart:'<path d="M20 35C4 23 4 8 13 7q5 0 7 6q2-6 7-6C36 8 36 23 20 35z" fill="#e0403f" stroke="#7d1420" stroke-width="2"/>',
-paw:'<g fill="#fff6e0" stroke="#3b1530" stroke-width="2"><ellipse cx="20" cy="27" rx="9" ry="8"/><circle cx="8" cy="18" r="4"/><circle cx="15" cy="10" r="4"/><circle cx="25" cy="10" r="4"/><circle cx="32" cy="18" r="4"/></g>',
-storm:'<path d="M10 22a7 7 0 0 1 1-13a10 10 0 0 1 18 1a6 6 0 0 1 1 12z" fill="#5d6b85" stroke="#26304a" stroke-width="2"/><path d="M21 20 15 29H20L17 38 27 26H22L25 20z" fill="#ffd84d" stroke="#8a5a00" stroke-width="1.500"/>',
-wave:'<path d="M2 34Q6 10 22 8Q34 8 34 18Q28 13 24 18Q22 26 38 34z" fill="#3aa7c9" stroke="#0a4350" stroke-width="2"/>',
-sun:'<circle cx="20" cy="20" r="9" fill="#ffd84d" stroke="#a55c00" stroke-width="2"/><path d="M20 2V7M20 33V38M2 20H7M33 20H38M7 7 11 11M29 29 33 33M33 7 29 11M11 29 7 33" stroke="#a55c00" stroke-width="3" stroke-linecap="round"/>',
-map:'<path d="M4 9 14 5 26 9 36 5V31L26 35 14 31 4 35z" fill="#f3d79a" stroke="#6b3b18" stroke-width="2" stroke-linejoin="round"/><path d="M9 26Q14 16 21 22" fill="none" stroke="#6b3b18" stroke-width="2" stroke-dasharray="3 2"/><path d="M24 15 31 23M31 15 24 23" stroke="#e0403f" stroke-width="3"/>',
-bottle:'<path d="M16 3H24V12Q31 16 30 24V37H10V24Q9 16 16 12z" fill="#8fd6c0" stroke="#1c5330" stroke-width="2"/><rect x="14" y="20" width="12" height="13" fill="#fff6e0" stroke="#6b3b18"/>',
-shell:'<path d="M20 35Q2 24 6 12Q13 3 20 5Q27 3 34 12Q38 24 20 35z" fill="#ffb3c1" stroke="#8c2f4b" stroke-width="2"/><path d="M20 34V6M20 34 11 8M20 34 29 8" stroke="#8c2f4b" stroke-width="2"/>',
-hammer:'<path d="M18 16 10 37" stroke="#8a5a2c" stroke-width="5" stroke-linecap="round"/><path d="M8 7 30 15 27 22 5 14z" fill="#97a0a8" stroke="#46505a" stroke-width="2"/>',
-volcano:'<path d="M3 36 15 14H25L37 36z" fill="#6d4a4a" stroke="#331b1b" stroke-width="2"/><path d="M15 14 13 24 18 20 21 28 25 14z" fill="#ff5a2a"/><path d="M16 9Q12 3 18 3Q24-1 25 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'};
-const ART={w:1,r:1,f:1,c:1,water:1,pot:1,fire:1,shelter:1,fence:1,spear:1,signal:1};
+sun:'<circle cx="20" cy="20" r="9" fill="#ffd84d" stroke="#a55c00" stroke-width="2"/><path d="M20 2V7M20 33V38M2 20H7M33 20H38M7 7 11 11M29 29 33 33M33 7 29 11M11 29 7 33" stroke="#a55c00" stroke-width="3" stroke-linecap="round"/>'};
+const ART={wood:1,rock:1,fish:1,coconut:1,water:1,pot:1,fire:1,shelter:1,fence:1,spear:1,signal:1};
 const ico=(k,z=24)=>ART[k]?`<img class="i" src="art/${k}.png" width="${z}" height="${z}" alt="" draggable="false">`:`<svg class="i" width="${z}" height="${z}" viewBox="0 0 40 40" aria-hidden="true">${IC[k]}</svg>`;
-// ---------- rules ----------
-const NM={w:'wood',r:'rock',f:'fish',c:'coconut',water:'Water Collector',pot:'Pot',fire:'Fire',shelter:'Shelter',fence:'Fence',spear:'Spear',signal:'Signal Fire',hp:'health'};
-const MATS=['w','r','f','c'],DIE=['w','w','r','r','f','c'];
-const COST={water:{w:4,r:2},pot:{r:4},fire:{w:4,r:2},shelter:{w:6,r:1},fence:{w:5,r:1},spear:{w:1,r:1},signal:{w:10,r:2}};
+// ---------- words and colors ----------
+const NM={wood:'wood',rock:'rock',fish:'fish',coconut:'coconut',water:'Water Collector',pot:'Pot',fire:'Fire',shelter:'Shelter',fence:'Fence',spear:'Spear',signal:'Signal Fire',health:'health'};
 const pic=n=>'art/c/'+n.toLowerCase().replace(/[^a-z ]/g,'').replace(/ /g,'-')+'.jpg';
-const TY={g:['Good luck','#2c7a43'],b:['Bad luck','#a8263a'],s:['Survival challenge','#a84f12'],x:['Surprise','#6d3a94']};
-// gain, give (or lose 1 health), lose (health), opt (choose: give or lose), un (safe if you have it)
-const C=[
-['Fresh Catch!','g','You catch some fish. Gain 3 fish.','f',{gain:{f:3}}],
-['Coconut Paradise','g','You discover a palm tree full of coconuts. Gain 3 coconuts.','c',{gain:{c:3}}],
-['Rocky Shore','g','You find some useful rocks. Gain 2 rocks.','r',{gain:{r:2}}],
-['Lucky Day','g','Everything goes your way! Gain 1 wood, 1 rock and 1 fish.','sun',{gain:{w:1,r:1,f:1}}],
-['Hidden Food','g','You find an abandoned food stash. Gain 2 coconuts and 1 fish.','c',{gain:{c:2,f:1}}],
-['Peaceful Night','g','You get a good night’s sleep. Gain 2 health.','heart',{gain:{hp:2}}],
-['Useful Discovery','g','You find an old survival tool. Gain 1 spear.','spear',{gain:{spear:1}}],
-['Giant Coconut Tree!','g','You discover a huge coconut tree. Gain 4 coconuts.','c',{gain:{c:4}}],
-['Perfect Fishing Spot!','g','You find a great place to fish. Gain 3 fish.','f',{gain:{f:3}}],
-['Hidden Treasure!','g','You find some useful supplies buried in the sand. Gain 2 wood and 2 rocks.','map',{gain:{w:2,r:2}}],
-['Fresh Water!','g','You discover a freshwater spring. Gain 2 coconuts.','water',{gain:{c:2}}],
-['Natural Medicine!','g','You find healing plants. Gain 3 health.','heart',{gain:{hp:3}}],
-['Resource Discovery!','g','You find useful materials. Choose any 2 materials to gain.','w',{sp:'any'}],
-['Abandoned Treasure Chest!','g','You discover a chest full of supplies. Gain 3 wood and 2 rocks.','w',{gain:{w:3,r:2}}],
-['Second Chance!','g','You get lucky! Gain 2 health.','heart',{gain:{hp:2}}],
-['Animal Friend!','g','A friendly animal leads you to food. Gain 2 fish.','paw',{gain:{f:2}}],
-['Double Resources!','g','On your next turn, whatever you collect from the die is doubled!','sun',{sp:'dbl'}],
-['Lucky Shell','g','Keep this card. Use it once to cancel a Bad Luck card you draw. Then discard it.','shell',{sp:'shell'}],
-['Master Builder','g','You’re getting good at this! The next thing you build costs 2 less wood.','hammer',{sp:'mb'}],
-['Huge Storm!','b','A bad storm hits! Give up 2 wood.','storm',{give:{w:2}}],
-['Fire Goes Out','b','Rain puts out your fire. Give up 1 fire.','fire',{give:{fire:1}}],
-['Lost Supplies','b','You accidentally lose some supplies. Give up 2 random materials.','w',{sp:'rnd'}],
-['Bad Fishing Day','b','The fish aren’t biting. Give up 1 fish.','f',{give:{f:1}}],
-['Falling Tree','b','A tree falls and damages your supplies. Give up 2 wood.','w',{give:{w:2}}],
-['Rockslide','b','Rocks tumble down the hill! Lose 1 rock and 1 health.','r',{give:{r:1},plus:1}],
-['Food Poisoning','b','Something you ate made you sick. Lose 2 health.','heart',{lose:2}],
-['Strong Winds','b','The wind blows away your supplies. Give up 2 coconuts.','storm',{give:{c:2}}],
-['Injury','b','You trip and hurt yourself. Lose 2 health.','heart',{lose:2}],
-['Shark Attack!','b','A shark damages your fishing supplies. Give up 1 fish and 1 wood.','wave',{give:{f:1,w:1}}],
-['Exhausted','b','You worked too hard today. Lose 1 health.','heart',{lose:1}],
-['Lightning Strike!','b','Lightning strikes nearby! Give up 1 wood and 1 fire.','storm',{give:{w:1,fire:1}}],
-['Broken Spear!','b','Your spear breaks. Give up 1 spear.','spear',{give:{spear:1}}],
-['Massive Waves!','b','Huge waves wash away your supplies. Give up 2 random materials.','wave',{sp:'rnd'}],
-['Dangerous Snake!','b','A snake bites you! Lose 3 health.','heart',{lose:3}],
-['Mosquito Attack!','b','Mosquitoes keep you awake all night. Lose 1 health.','heart',{lose:1}],
-['Seagull Swoop!','b','Seagulls grab your lunch. Give up 1 fish and 1 coconut.','f',{give:{f:1,c:1}}],
-['Wild Animal Attack!','s','An animal attacks! Give up 2 spears or lose 3 health.','paw',{un:'fence',opt:{spear:2},n:3}],
-['Nighttime Visitor','s','An animal visits your camp! Give up 1 spear or lose 2 health.','paw',{un:'fence',opt:{spear:1},n:2}],
-['Wild Boar Charge!','s','A wild boar charges through your camp! Lose 2 health unless you have a fence.','paw',{un:'fence',lose:2}],
-['Monkey Raid!','s','Sneaky monkeys are after your coconuts. Give up 2 coconuts unless you have a fence.','paw',{un:'fence',give:{c:2}}],
-['Fish Thief!','s','A hungry animal sniffs out your dinner. Give up 1 fish unless you have a fence.','paw',{un:'fence',give:{f:1}}],
-['Prowling Big Cat!','s','Something is growling in the dark. Lose 3 health unless you have a fence.','paw',{un:'fence',lose:3}],
-['Cold Night','s','You spend a freezing night outside. Lose 2 health unless you have a shelter.','shelter',{un:'shelter',lose:2}],
-['Exhausting Journey!','s','You travel across the island. Lose 2 health unless you have a shelter.','shelter',{un:'shelter',lose:2}],
-['Infected Wound','s','An old injury gets worse. Lose 2 health unless you have a fire.','fire',{un:'fire',lose:2}],
-['Broken Shelter','s','Your shelter gets damaged. Give up 2 wood to repair it or lose 2 health.','shelter',{nosh:1,opt:{w:2},n:2}],
-['Collapsed Shelter!','s','Your shelter collapses! Give up 3 wood or lose 2 health.','shelter',{nosh:1,opt:{w:3},n:2}],
-['Thirsty!','s','You need something to drink. Give up 2 coconuts or lose 2 health.','c',{opt:{c:2},n:2}],
-['Very Thirsty!','s','You are extremely thirsty. Give up 3 coconuts or lose 3 health.','c',{opt:{c:3},n:3}],
-['Hungry Day!','s','You can’t find enough food. Give up 2 fish or lose 2 health.','f',{opt:{f:2},n:2}],
-['Smoke in Your Eyes','s','Your fire gets out of control. Give up 1 wood or lose 1 health.','fire',{opt:{w:1},n:1}],
-['Extinguished Fire!','s','Your fire goes out overnight. Give up 1 fire or lose 2 health.','fire',{opt:{fire:1},n:2}],
-['Dangerous Waves','s','The waves are too rough to fish. Give up 1 fish or lose 1 health.','wave',{opt:{f:1},n:1}],
-['Exposed to the Sun','s','You get sunburned. Give up 1 coconut or lose 1 health.','sun',{opt:{c:1},n:1}],
-['Weird Mushrooms','s','These taste funny! Lose 2 health unless you have a pot to cook them in.','pot',{un:'pot',lose:2}],
-['Mysterious Footprints','x','You find footprints in the sand. Choose another player. They give you 1 material of their choice.','map',{sp:'foot'}],
-['Abandoned Camp','x','You discover an old campsite! Gain 2 wood and 1 rock.','shelter',{gain:{w:2,r:1}}],
-['A Helping Hand','x','Another survivor helps you. Gain 2 health.','heart',{gain:{hp:2}}],
-['Perfect Weather','x','The weather is beautiful! On your next turn, roll the die 3 times instead of 2.','sun',{sp:'ex'}],
-['Message in a Bottle','x','Look at the top 3 event cards. Put them back in any order you want.','bottle',{sp:'bottle'}],
-['Treasure Map','x','X marks the spot! Roll the die 1 time and gain 3 of whatever you roll.','map',{sp:'map'}],
-['Volcano Rumble!','x','The island shakes! Everyone loses 1 health unless they have a shelter.','volcano',{sp:'volc'}]];
-// ghost magic: name, blessing or curse, what it does
-const GC=[['Warm Breeze','b','Gain 1 health'],['Lucky Tide','b','1 extra roll today'],['Safe Path','b','No event card today'],['Island Feast','b','Gain 2 fish and 2 coconuts'],['Driftwood','b','Gain 3 wood'],
-['Ghostly Chill','c','Lose 1 health'],['Thick Fog','c','1 fewer roll today'],['Termites','c','Lose all your wood'],['Dark Night','c','Lose your Fire'],['Quicksand','c','No building today']];
+const TY={good:['Good luck','#2c7a43'],bad:['Bad luck','#a8263a'],challenge:['Survival challenge','#a84f12'],surprise:['Surprise','#6d3a94']};
 const COL=['#e0403f','#2f7fd6','#35a85a','#9a4fc4'];
 const A1=['Captain','Sandy','Salty','Lucky','Sleepy','Brave','Sneaky','Jolly','Mighty','Windy'],A2=['Coconut','Crab','Pelican','Turtle','Pineapple','Seagull','Mango','Dolphin','Starfish','Palm'];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)],esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
@@ -182,121 +109,84 @@ const mkName=()=>pick(A1)+' '+pick(A2);
 // a name nobody else in the room has
 const freshName=()=>{let n;do n=mkName();while([S.name,...S.lobby.map(l=>l.n)].some(x=>x.trim().toLowerCase()===n.toLowerCase()));return n};
 const mkCode=()=>pick(['PALM','SAND','WAVE','FISH','CRAB','REEF'])+'-'+(1000+rnd(9000));
-const shuf=a=>{for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
-const plural=(n,k)=>n+' '+(n>1&&(k==='r'||k==='c'||k==='spear')?NM[k]+'s':NM[k]);
-const list=o=>Object.keys(o).map(k=>plural(o[k],k)).join(' and ');
-let S={scr:'start',name:'',code:'',lobby:[]},T=0,$app=document.getElementById('app');
-const me=()=>S.P[S.me],cur=()=>S.P[S.cur],alive=()=>S.P.filter(p=>!p.dead);
-const has=(p,o)=>Object.keys(o).every(k=>p[k]>=o[k]);
-const pay=(p,o)=>Object.keys(o).forEach(k=>p[k]-=o[k]);
-const costOf=(p,k)=>{const c={...COST[k]};if(p.mb&&c.w){c.w-=2;if(c.w<1)delete c.w}return c};
-const hurt=(p,n)=>{p.hp=Math.max(0,p.hp-n);if(!p.hp&&!p.dead){p.dead=true;p.dd=S.day;p.seq=++S.seq;p.ex=p.dbl=p.nc=p.nb=0;(S.rip=S.rip||[]).push(S.P.indexOf(p));[...MATS,...Object.keys(COST)].forEach(k=>p[k]=0);['shell','mb'].forEach(k=>{if(p[k]){S.disc.push(k==='shell'?17:18);p[k]=0}})}};
-const gain=(p,o)=>{for(const k in o)p[k]+=o[k];p.hp=Math.min(10,p.hp)};
-// ---------- game ----------
+const plural=(n,k)=>n+' '+(n>1&&(k==='rock'||k==='coconut'||k==='spear')?NM[k]+'s':NM[k]);
+const list=(o,sign)=>Object.keys(o).map(k=>(sign||'')+plural(o[k],k)).join(sign?', ':' and ');
+// The referee says what happened. These turn it into words for the person looking.
+function cardWords(r){const you=G.turn===S.me,who=i=>i===S.me?'you':G.players[i].name;
+ switch(r.type){
+ case'safe':return NM[r.item]+' to the rescue! Nothing happens.';
+ case'noShelter':return'No Shelter to break, so nothing happens.';
+ case'gain':return list(r.stuff,'+');
+ case'gave':return list(r.stuff,'−')+(r.health?', −'+r.health+' health':'');
+ case'lost':return(r.why==='cantDo'?(you?'Oh no, you can’t do it! ':'Can’t do it! '):r.why==='cantPay'?(you?'Oh no, you can’t pay! ':'Can’t pay! '):'')+'−'+r.amount+' health';
+ case'double':return'Next turn: double!';
+ case'extraRoll':return'Next turn: 3 rolls!';
+ case'keepShell':return you?'You keep the Lucky Shell.':'Keeps the Lucky Shell.';
+ case'keepBuilder':return'Next build: 2 less wood!';
+ case'usedShell':return'Lucky Shell cancelled it!';
+ case'volcano':return r.seats.length?'−1 health: '+r.seats.map(who).join(', '):'Everyone has a Shelter. Phew!';
+ case'treasure':return(you?'You rolled '+NM[r.face]+'! ':'')+'+'+plural(3,r.face);
+ case'given':return'+1 '+NM[r.material]+' from '+who(r.from);
+ case'nobody':return'Nobody has anything to give.';
+ case'ordered':return you?'The cards are in your order.':'Put the next 3 cards in a new order.'}}
+function mealWords(m){if(m.soup)return G.turn===S.me?'Soup was the meal and the drink!':'Made soup! +2 health';
+ return[m.ate?'−1 fish':'No food',m.drink==='water'?'Free water':m.drink?'−1 coconut':'No drink',m.lost?'−'+m.lost+' health':''].filter(x=>x).join(', ')}
+function magicWords(name,r){const less=r.lost?'−1 health':'But a curse can’t take the last heart!';
+ return{'Warm Breeze':'+1 health','Lucky Tide':'1 extra roll today!','Safe Path':'No event card today!','Island Feast':'+2 fish, +2 coconuts','Driftwood':'+3 wood','Ghostly Chill':less,'Thick Fog':'1 fewer roll today!','Termites':r.missing?'No wood to eat! '+less:'−'+r.wood+' wood','Dark Night':r.missing?'No Fire to put out! '+less:'The Fire went out!','Quicksand':'No building today!'}[name]}
+const raceNews=c=>({start:c?'Roll a fish to be safe!':'The first fish gets it!',tie:'A tie! Only the tied players roll again.',noFish:'No fish yet. Roll again!',allFish:'Everyone got a fish! Roll again.',someSafe:'Fish are safe! The rest roll again.'})[G.race.news];
+// The buttons for a card's question: [words, action|choice, picture]
+function cardButtons(){const c=G.card,d=CARDS[c.id];if(!c.ask||c.who!==S.me)return null;
+ switch(c.ask){
+ case'shell':return[['Use my Lucky Shell','shell|1'],['Don’t use it','shell|']];
+ case'choose':return[['Give up '+list(d.choose.give),'choose|1'],['Lose '+d.choose.lose+' health','choose|']];
+ case'treasure':return[['Roll the die','treasure']];
+ case'pickTwo':return MATS.map(k=>[NM[k],'pickMaterial|'+k,k]);
+ case'bottle':return c.top.map(id=>[CARDS[id].name,'nextOnTop|'+id]);
+ case'footprints':return G.players.map((q,i)=>[esc(q.name),'choosePlayer|'+i,'',i]).filter(x=>x[3]!==S.me&&R.canGive(G.players[x[3]]));
+ case'give':return MATS.filter(k=>me()[k]).map(k=>[NM[k],'give|'+k,k])}}
+const cardQuestion=()=>{const c=G.card;return!c.ask||c.who!==S.me?'':c.ask==='bottle'?(c.order.length?'Which one comes next?':'Which card should be on top?'):c.ask==='give'?esc(cur().name)+' chose you! What will you give?':''};
+
+// ---------- the game ----------
+// G is the game itself, and only the referee changes it. S is what this phone is showing.
+let S={scr:'start',name:'',code:'',lobby:[]},G=null,T=0,FAST=false,$app=document.getElementById('app');
+const me=()=>G.players[S.me],cur=()=>G.players[G.turn],alive=()=>R.alive(G),costOf=R.costOf,has=R.has;
+const step=()=>S.hold||G.step;   // S.hold keeps the last screen up for a moment, so you can see what you got
+const botTurn=()=>G.turn>=0&&cur().bot&&['roll','build','card','eat','night'].includes(G.step);
+const waiting=()=>G.card&&G.card.ask;   // a bot answers right away, so this means a person has to choose
 function newGame(){
  const names=S.lobby.filter(l=>l.in).map(l=>l.n);
  S.me=S.host?0:1;names.splice(S.me,0,S.name);
- S.P=names.slice(0,4).map((n,i)=>({n,bot:i!==S.me,col:COL[i],hp:10,w:3,r:2,f:2,c:2,fire:1,spear:1,water:0,pot:0,shelter:0,fence:0,signal:0,wd:0,ex:0,dbl:0,shell:0,mb:0,dead:false,nc:0,nb:0,guard:-1,mag:0,mb2:0,mc:0,seq:0,dd:0}));
- S.deck=shuf(C.map((_,i)=>i));S.disc=[];S.day=1;S.rip=[];S.seq=0;S.gused=[];S.rules=false;S.race=null;S.hq=[];S.scr='ready';S.cd=4;S.cur=-1;S.view=S.me;S.card=null;S.hint=innerHeight>innerWidth&&innerWidth<600;S.rd=S.P.map((p,i)=>i===S.me&&!S.hint);draw();count()}
-function count(){clearTimeout(T);T=setTimeout(()=>{if(S.scr!=='ready')return;const w=S.rd.findIndex((x,i)=>!x&&i!==S.me);if(w>=0){S.rd[w]=true;draw();return count()}if(!S.rd[S.me])return;if(--S.cd<1){S.scr='game';nextTurn()}else{draw();count()}},1000)}
-function over(){const a=alive();if(a.length<2||S.day>20){S.scr='over';S.card=null;clearTimeout(T);return true}}
-// big announcement when someone runs out of hearts, then the game carries on
-function rip(){if(!S.rip||!S.rip.length)return false;S.show=S.rip;S.rip=[];S.card=null;S.step='rip';clearTimeout(T);T=setTimeout(ripDone,4000);draw();return true}
-function ripDone(){if(S.scr!=='game'||S.step!=='rip')return;clearTimeout(T);if(over())return draw();
- S.P.forEach(p=>{if(p.dead&&p.bot&&p.guard<0)p.guard=S.P.indexOf(pick(alive()))});
- if(me().dead&&me().guard<0){S.step='guard';return draw()}
- if(cur().dead)return nextTurn();
- if(cur().bot){S.step='bot';draw();plan(300)}else{S.step='eat';S.view=S.me;draw()}}
-function nextTurn(){
- if(rip())return;
- S.card=null;if(over())return draw();
- do{S.cur++;if(S.cur>=S.P.length){S.cur=-1;S.day++;return over()?draw():startDay()}}while(cur().dead);
- const p=cur();S.view=S.cur;S.rolls=Math.max(0,2+p.ex);p.ex=0;S.nc=p.nc;S.nb=p.nb;p.nc=p.nb=0;S.dbl=p.dbl;p.dbl=0;S.got=[];S.built=0;S.sel={w:0,r:0,f:0,c:0};S.item=null;S.soup=0;S.face=null;S.rolling=false;S.say='';
- S.step=p.bot?'bot':S.rolls?'roll':'build';S.bs=0;draw();if(p.bot)plan(900)}
-// ---------- ghosts ----------
-function startDay(){S.hq=S.P.filter(p=>p.dead&&p.mag<5).sort((a,b)=>b.seq-a.seq).map(p=>S.P.indexOf(p));nextGhost()}
-const legal=(p,i)=>!S.gused.includes(i)&&(GC[i][1]==='b'?p.mb2<3:p.mc<3);
-function nextGhost(){clearTimeout(T);S.race=null;
- while(S.hq.length){const g=S.hq.shift(),p=S.P[g];
-  if(!p.bot){S.step='haunt';S.gsel=-1;return draw()}
-  const o=GC.map((_,i)=>i).filter(i=>legal(p,i));if(o.length&&Math.random()<.55)return startRace(g,pick(o))}
- S.step='';nextTurn()}
-function startRace(g,c){const p=S.P[g];p.mag++;GC[c][1]==='b'?p.mb2++:p.mc++;S.gused.push(c);if(S.gused.length>9)S.gused=[];
- S.step='race';S.race={g,c,pool:alive().map(q=>S.P.indexOf(q)),all:alive().map(q=>S.P.indexOf(q)),face:{},tip:'The first fish gets it!',win:-1,res:'',rolling:false};
- if(GC[c][1]==='c')S.race.tip='Roll a fish to be safe!';draw();raceNext(2200)}
-function raceNext(ms){clearTimeout(T);if(!S.race.pool.includes(S.me))T=setTimeout(raceRoll,ms)}
-function raceRoll(){if(S.scr!=='game'||S.step!=='race'||S.race.rolling||S.race.win>=0)return;S.race.rolling=true;draw();clearTimeout(T);T=setTimeout(raceLand,FAST?0:550)}
-function raceLand(){const R=S.race;if(S.scr!=='game'||S.step!=='race'||!R||!R.rolling)return;R.rolling=false;
- R.pool.forEach(i=>R.face[i]=pick(DIE));const fish=R.pool.filter(i=>R.face[i]==='f'),rest=R.pool.filter(i=>R.face[i]!=='f');
- if(GC[R.c][1]==='b'){if(fish.length===1)R.win=fish[0];else if(fish.length){R.pool=fish;R.tip='A tie! Only the tied players roll again.'}else R.tip='No fish yet. Roll again!'}
- else if(rest.length===1)R.win=rest[0];else if(!rest.length)R.tip='Everyone got a fish! Roll again.';else{R.pool=rest;R.tip=fish.length?'Fish are safe! The rest roll again.':'No fish yet. Roll again!'}
- if(R.win>=0){R.res=magic(S.P[R.win],R.c);draw();clearTimeout(T);T=setTimeout(()=>{if(S.scr==='game'&&S.step==='race')nextGhost()},4500)}else{draw();raceNext(1300)}}
-function magic(p,c){
- const less=t=>{if(p.hp>1){p.hp--;return t+'−1 health'}return t+'But a curse can’t take the last heart!'};
- switch(c){case 0:gain(p,{hp:1});return'+1 health';case 1:p.ex++;return'1 extra roll today!';case 2:p.nc=1;return'No event card today!';case 3:gain(p,{f:2,c:2});return'+2 fish, +2 coconuts';case 4:gain(p,{w:3});return'+3 wood';
- case 5:return less('');case 6:p.ex--;return'1 fewer roll today!';case 7:if(p.w){const n=p.w;p.w=0;return'−'+n+' wood'}return less('No wood to eat! ');case 8:if(p.fire){p.fire=0;return'The Fire went out!'}return less('No Fire to put out! ');default:p.nb=1;return'No building today!'}}
-const toCard=()=>{S.step=S.nc?'eat':'card'};
-function rollOnce(p){const k=pick(DIE),n=S.dbl?2:1;p[k]+=n;S.rolls--;S.got.push(k);S.face=k;return k}
-function drawCard(){if(!S.deck.length){S.deck=shuf(S.disc);S.disc=[]}return S.deck.pop()}
-const keep=['shell','mb'];
-function openCard(p){
- const k=drawCard(),e=C[k][4];if(!keep.includes(e.sp))S.disc.push(k);
- S.card={k,res:null,opts:null,oops:0};
- if(C[k][1]==='b'&&p.shell){if(p.bot)return useShell(p);S.card.opts=[['Use my Lucky Shell','shell'],['Don’t use it','noshell']];return}
- doCard(p)}
-function useShell(p){p.shell=0;S.disc.push(17);fin('Lucky Shell cancelled it!')}
-function fin(t,oops){S.card.res=t;S.card.oops=oops?1:0;S.card.opts=null}
-function lose(p,n,t){hurt(p,n);fin((t||'')+'−'+n+' health',!!t)}
-function doCard(p){
- const e=C[S.card.k][4],you=!p.bot;
- if(e.un&&p[e.un])return fin(NM[e.un]+' to the rescue! Nothing happens.');
- if(e.nosh&&!p.shelter)return fin('No Shelter to break, so nothing happens.');
- if(e.gain){gain(p,e.gain);return fin('+'+list(e.gain).replace(' and ',', +'))}
- if(e.give){if(!has(p,e.give))return lose(p,1,you?'Oh no, you can’t do it! ':'Can’t do it! ');pay(p,e.give);if(e.plus)hurt(p,e.plus);return fin('−'+list(e.give).replace(' and ',', −')+(e.plus?', −1 health':''))}
- if(e.opt){if(!has(p,e.opt))return lose(p,e.n,you?'Oh no, you can’t pay! ':'Can’t pay! ');
-  if(you){S.card.opts=[['Give up '+list(e.opt),'optpay'],['Lose '+e.n+' health','opthurt']];return}
-  if(p.hp<=e.n||e.opt.spear||e.n>1){pay(p,e.opt);return fin('−'+list(e.opt))}return lose(p,e.n)}
- if(e.lose)return lose(p,e.lose);
- switch(e.sp){
- case'dbl':p.dbl=1;return fin('Next turn: double!');
- case'ex':p.ex++;return fin('Next turn: 3 rolls!');
- case'shell':p.shell=1;return fin(you?'You keep the Lucky Shell.':'Keeps the Lucky Shell.');
- case'mb':p.mb=1;return fin('Next build: 2 less wood!');
- case'rnd':{const all=MATS.flatMap(k=>Array(p[k]).fill(k));if(all.length<2)return lose(p,1,you?'Oh no, you can’t do it! ':'Can’t do it! ');const o={};shuf(all).slice(0,2).forEach(k=>o[k]=(o[k]||0)+1);pay(p,o);return fin('−'+list(o).replace(' and ',', −'))}
- case'volc':{const h=alive().filter(q=>!q.shelter);h.forEach(q=>hurt(q,1));return fin(h.length?'−1 health: '+h.map(q=>q===me()?'you':q.n).join(', '):'Everyone has a Shelter. Phew!')}
- case'map':if(you){S.card.opts=[['Roll the die','maproll']];return}{const k=pick(DIE);p[k]+=3;return fin('+'+plural(3,k))}
- case'any':if(you){S.card.left=2;S.card.got={};S.card.opts=MATS.map(k=>[NM[k],'any|'+k,k]);return}{const o={};for(let i=0;i<2;i++){const k=p.f<2?'f':p.c<2&&!p.water?'c':'w';p[k]++;o[k]=(o[k]||0)+1}return fin('+'+list(o).replace(' and ',', +'))}
- case'bottle':if(!you)return fin('Put the next 3 cards in a new order.');
-  if(S.deck.length<3){S.disc=S.disc.filter(x=>x!==S.card.k);S.deck=shuf(S.disc).concat(S.deck);S.disc=[S.card.k]}
-  S.card.top=[];for(let i=0;i<3&&S.deck.length;i++)S.card.top.push(S.deck.pop());S.card.ord=[];bott();return;
- case'foot':{const o=alive().filter(q=>q!==p&&MATS.some(k=>q[k]));if(!o.length)return fin('Nobody has anything to give.');
-  if(you){S.card.opts=o.map(q=>[esc(q.n),'foot|'+S.P.indexOf(q)]);return}
-  const q=o.sort((a,b)=>MATS.reduce((s,k)=>s+b[k]-a[k],0))[0];
-  if(q===me()){S.card.ask=esc(p.n)+' chose you! What will you give?';S.card.opts=MATS.filter(k=>q[k]).map(k=>[NM[k],'giveme|'+k,k]);return}
-  return handOver(q,p)}}}
-function handOver(q,p,k){k=k||MATS.slice().sort((a,b)=>q[b]-q[a])[0];q[k]--;p[k]++;fin('+1 '+NM[k]+' from '+(q===me()?'you':q.n))}
-function bott(){S.card.ask=S.card.ord.length?'Which one comes next?':'Which card should be on top?';S.card.opts=S.card.top.map(k=>[C[k][0],'bot|'+k])}
-const wet=p=>p.water&&p.wd<S.day;
-function eat(p){const r=[];
- if(S.soup)return'Soup was the meal and the drink!';
- let h=0;if(p.f){p.f--;r.push('−1 fish')}else{h++;r.push('No food')}
- if(wet(p))r.push('Free water');else if(p.c){p.c--;r.push('−1 coconut')}else{h++;r.push('No drink')}
- if(h){hurt(p,h);r.push('−'+h+' health')}return r.join(', ')}
-function soup(p,k){p[k]-=3;gain(p,{hp:2});S.soup++}
-// ---------- pretend friends ----------
-function plan(ms){clearTimeout(T);T=setTimeout(()=>{botStep();draw();if(S.scr==='game'&&S.step==='bot'&&!wait())plan(S.bs===3?2300:1300)},ms)}
-const wait=()=>S.card&&S.card.opts;
+ G=R.newGame(names.slice(0,4).map((name,i)=>({name,bot:i!==S.me})));
+ S.rules=S.quit=false;S.hold='';S.key='';S.scr='ready';S.cd=4;S.view=S.me;S.hint=innerHeight>innerWidth&&innerWidth<600;S.rd=G.players.map((p,i)=>i===S.me&&!S.hint);draw();count()}
+function count(){clearTimeout(T);T=setTimeout(()=>{if(S.scr!=='ready')return;const w=S.rd.findIndex((x,i)=>!x&&i!==S.me);if(w>=0){S.rd[w]=true;draw();return count()}if(!S.rd[S.me])return;if(--S.cd<1){S.scr='game';advance()}else{draw();count()}},1000)}
+// Let the ghost bots decide, and get this phone ready when a new turn starts.
+function settle(){
+ for(;;){
+  if(G.step==='guard'){const b=G.needGuard.find(i=>G.players[i].bot);if(b===undefined)break;R.act(G,b,'guard',Bots.guard(G))}
+  else if(G.step==='haunt'&&G.players[G.ghost].bot){const m=Bots.magic(G,G.ghost);m===null?R.act(G,G.ghost,'skipMagic'):R.act(G,G.ghost,'useMagic',m)}
+  else break}
+ const key=G.day+'/'+G.turn;
+ if(S.key!==key){S.key=key;S.sel={wood:0,rock:0,fish:0,coconut:0};S.item=null;S.magic=-1;S.face=null;S.rolling=false;S.say='';S.bs=0;if(G.turn>=0)S.view=G.turn}}
+function advance(ms){settle();if(G.step==='over')S.scr='over';draw();later(ms)}
+// What happens next by itself, and when
+function later(ms){clearTimeout(T);if(S.scr!=='game'||S.rules)return;
+ if(G.step==='announce')T=setTimeout(goOn,4000);
+ else if(G.step==='race'){if(G.race.winner>=0)T=setTimeout(goOn,4500);else if(!G.race.pool.includes(S.me))T=setTimeout(raceRoll,ms||(G.race.news==='start'?2200:1300))}
+ else if(botTurn()&&!waiting())T=setTimeout(()=>{botStep();advance()},ms||(S.bs===0?900:S.bs===3?2300:1300))}
+function goOn(){if(S.scr!=='game')return;R.act(G,S.me,'goOn');advance(botTurn()&&S.bs?300:0)}
+function raceRoll(){if(S.scr!=='game'||G.step!=='race'||S.rolling||G.race.winner>=0)return;S.rolling=true;draw();clearTimeout(T);T=setTimeout(()=>{if(S.scr!=='game'||G.step!=='race')return;S.rolling=false;R.act(G,G.race.pool[0],'rollRace');advance()},FAST?0:550)}
+// A bot's turn, one piece at a time so everyone can watch
 function botStep(){
- if(S.scr!=='game'||S.step!=='bot'||wait())return;
- const p=cur();
- if(S.bs===0){while(S.rolls>0)rollOnce(p);S.say=!S.got.length?'No rolls today!':'Rolled '+S.got.map(k=>NM[k]).join(', ')+(S.dbl?' (doubled!)':'')}
- else if(S.bs===1){const m=[];for(let i=0;i<2&&!S.nb;i++){const want=['water','pot','fire','fence','shelter','signal'].find(k=>!p[k]&&has(p,costOf(p,k)))||(p.spear<2&&p.w>6&&has(p,costOf(p,'spear'))?'spear':null);
-   if(!want||(!p.water&&want!=='water'&&p.w<8&&want!=='pot'))break;make(p,want);m.push(NM[want])}S.say=m.length?'Built: '+m.join(', '):S.nb?'Quicksand! No building today':'Didn’t build today'}
- else if(S.bs===2){if(S.nc)S.say='Safe Path: no card today';else{openCard(p);S.say='Drew a card'}}
- else if(S.bs===3){if(rip())return;S.card=null;if(p.dead){S.say='Out of the game!'}else{if(p.pot&&p.fire){const k=p.f>3?'f':p.c>2&&(p.hp<9||p.water)?'c':p.f>2&&p.hp<9?'f':0;if(k)soup(p,k)}const t=eat(p);S.say=S.soup?'Made soup! +2 health':t}}
- else return nextTurn();
+ if(S.scr!=='game'||!botTurn()||waiting())return;
+ const who=G.turn,go=(a,c)=>R.act(G,who,a,c);
+ if(S.bs===0){while(G.step==='roll')go('roll');S.face=G.rolled[G.rolled.length-1]||null;S.say=!G.rolled.length?'No rolls today!':'Rolled '+G.rolled.map(k=>NM[k]).join(', ')+(G.double?' (doubled!)':'')}
+ else if(S.bs===1){const m=[];let k;while(G.step==='build'&&(k=Bots.build(G))&&go('build',k).ok)m.push(NM[k]);if(G.step==='build')go('doneBuilding');S.say=m.length?'Built: '+m.join(', '):G.noBuild?'Quicksand! No building today':'Didn’t build today'}
+ else if(S.bs===2){if(G.step==='card'){go('draw');while(waiting()&&G.players[G.card.who].bot)R.act(G,G.card.who,...Bots.answer(G));S.say='Drew a card'}else S.say='Safe Path: no card today'}
+ else if(S.bs===3){if(G.step==='card'){go('ok');if(G.step!=='eat')return}const f=Bots.soup(G);if(f)go('soup',f);go('eat');S.say=mealWords(G.meal)}
+ else{go('endTurn');settle();return}
  S.bs++}
-function make(p,k){const c=costOf(p,k);pay(p,c);p[k]++;if(k==='water')p.wd=S.day;if(p.mb){p.mb=0;S.disc.push(18)}S.built++}
+// Ask the referee to do something for the person holding this phone.
+const play=(action,choice)=>{R.act(G,S.me,action,choice);advance();return 1};
 // ---------- buttons ----------
 const ACT={
  go:s=>{S.scr=s;S.err='';if((s==='make'||s==='join')&&!S.name.trim())S.name=mkName();if(s==='make'){S.host=true;S.code=mkCode()}if(s==='join'){S.host=false;S.code=''}if(s==='start'){clearTimeout(T);S.lobby=[]}},
@@ -305,40 +195,35 @@ const ACT={
   S.code=S.code.trim().toUpperCase();if(!S.host&&!S.code)return void(S.err='Type the code your friend gave you. Any code works in practice.');
   S.err='';S.scr='wait';S.lobby=[];S.t0=0;S.imr=false;S.rp=0;arrive()},
  letin:i=>{S.lobby[i].in=true},
- begin:()=>{if(S.lobby.some(l=>l.in))newGame()},
+ begin:()=>{if(S.lobby.some(l=>l.in)){newGame();return 1}},begin2:()=>{newGame();return 1},
  imready:()=>{S.imr=true;arrive()},rtab:i=>{S.rp=+i},ropen:()=>{clearTimeout(T);S.rules=true;S.rp=S.rp||0},rclose:()=>{S.rules=false;resume();return 1},
  hint:()=>{S.hint=false;if(S.scr==='ready'){S.rd[S.me]=true;count()}},
- roll:()=>{if(S.rolling||S.rolls<1)return;S.rolling=true;setTimeout(()=>{if(S.step!=='roll'||S.scr!=='game')return;S.rolling=false;const k=rollOnce(me());draw();fly(k);if(!S.rolls)setTimeout(()=>{if(S.scr==='game'&&S.step==='roll'){S.step='build';S.view=S.me;draw()}},1100)},FAST?0:650)},
+ roll:()=>{if(S.rolling||S.hold||G.step!=='roll')return;S.rolling=true;const g=G;setTimeout(()=>{if(G!==g||S.scr!=='game'||G.step!=='roll')return;S.rolling=false;R.act(G,S.me,'roll');S.face=G.rolled[G.rolled.length-1];if(G.step!=='roll')S.hold='roll';draw();fly(S.face);if(S.hold)unhold(1100)},FAST?0:650)},
  tok:(k,i)=>{i=+i;S.sel[k]=i<S.sel[k]?i:i+1;S.view=S.me},
- item:k=>{if(S.step!=='build'||S.view!==S.me||S.built>1||S.nb)return;const p=me();if(k!=='spear'&&p[k])return;S.item=k;const c=costOf(p,k);MATS.forEach(m=>S.sel[m]=Math.min(p[m],c[m]||0))},
- build:()=>{if(!ready())return;make(me(),S.item);S.item=null;S.sel={w:0,r:0,f:0,c:0};if(S.built>1)setTimeout(()=>{if(S.step==='build'&&S.built>1){toCard();draw()}},FAST?0:900)},
- done:()=>{toCard();S.view=S.me},
- deck:()=>{if(S.step==='card'&&!S.card)openCard(me())},
- shell:()=>useShell(me()),noshell:()=>{S.card.opts=null;doCard(me())},
- optpay:()=>{const e=C[S.card.k][4];pay(me(),e.opt);fin('−'+list(e.opt))},
- opthurt:()=>lose(me(),C[S.card.k][4].n),
- maproll:()=>{const k=pick(DIE);me()[k]+=3;fin('You rolled '+NM[k]+'! +'+plural(3,k))},
- any:k=>{me()[k]++;S.card.got[k]=(S.card.got[k]||0)+1;if(--S.card.left<1)fin('+'+list(S.card.got).replace(' and ',', +'))},
- bot:k=>{k=+k;S.card.top=S.card.top.filter(x=>x!==k);S.card.ord.push(k);if(S.card.top.length)bott();else{S.deck.push(...S.card.ord.reverse());S.card.ask='';fin('The cards are in your order.')}},
- foot:i=>handOver(S.P[+i],me()),
- giveme:k=>{S.card.ask='';handOver(me(),cur(),k);plan(1800)},
- ok:()=>{if(rip())return 1;if(alive().length<2)return void(over());S.card=null;S.step='eat';S.view=S.me},
- soup:k=>{const p=me();if(p.pot&&p.fire&&p[k]>2)soup(p,k)},
- eat:()=>{S.say=eat(me());S.step='night';S.view=S.me},
- night:()=>{nextTurn();return 1},rip:()=>{ripDone();return 1},
- view:d=>{const n=S.P.length;S.view=(S.view+ +d+n)%n},home:()=>{S.view=S.me},see:i=>{S.view=+i},
- skip:()=>{if(S.step!=='bot')return;clearTimeout(T);const c=S.cur,d=S.day,gh=me().dead;let g=0;while(S.scr==='game'&&S.step==='bot'&&(gh||S.cur===c)&&S.day===d&&!wait()&&g++<40)botStep()},
- guard:i=>{me().guard=+i;S.step='rip';ripDone();return 1},gsel:i=>{i=+i;if(legal(me(),i))S.gsel=S.gsel===i?-1:i},
- haunt:()=>{if(S.gsel>=0&&legal(me(),S.gsel)){startRace(S.me,S.gsel);return 1}},nohaunt:()=>{nextGhost();return 1},
- rroll:()=>{if(S.race.pool.includes(S.me))raceRoll();return 1},rdone:()=>{nextGhost();return 1},
+ item:k=>{if(S.hold||G.step!=='build'||S.view!==S.me||G.noBuild)return;const p=me();if(k!=='spear'&&p[k])return;S.item=k;const c=costOf(p,k);MATS.forEach(m=>S.sel[m]=Math.min(p[m],c[m]||0))},
+ build:()=>{if(!ready())return;R.act(G,S.me,'build',S.item);S.item=null;S.sel={wood:0,rock:0,fish:0,coconut:0};if(G.step!=='build'){S.hold='build';unhold(FAST?0:900)}},
+ done:()=>{if(S.hold)return;S.view=S.me;return play('doneBuilding')},
+ deck:()=>play('draw'),
+ shell:x=>play('shell',x==='1'),choose:x=>play('choose',x==='1'),treasure:()=>play('treasure'),pickMaterial:k=>play('pickMaterial',k),
+ nextOnTop:id=>play('nextOnTop',+id),choosePlayer:i=>{R.act(G,S.me,'choosePlayer',+i);while(waiting()&&G.players[G.card.who].bot)R.act(G,G.card.who,...Bots.answer(G));advance();return 1},
+ give:k=>{R.act(G,S.me,'give',k);advance(1800);return 1},
+ ok:()=>{S.view=S.me;return play('ok')},
+ soup:k=>play('soup',k),
+ eat:()=>{R.act(G,S.me,'eat');S.say=mealWords(G.meal);S.view=S.me;advance();return 1},
+ night:()=>play('endTurn'),goon:()=>{goOn();return 1},
+ view:d=>{const n=G.players.length;S.view=(S.view+ +d+n)%n},home:()=>{S.view=S.me},see:i=>{S.view=+i},
+ skip:()=>{if(!botTurn())return;clearTimeout(T);const c=G.turn,d=G.day,gh=me().dead;let n=0;while(S.scr==='game'&&botTurn()&&(gh||G.turn===c)&&G.day===d&&!waiting()&&n++<40)botStep();advance();return 1},
+ guard:i=>play('guard',+i),magic:i=>{i=+i;if(R.canUseMagic(G,me(),i))S.magic=S.magic===i?-1:i},
+ haunt:()=>S.magic>=0?play('useMagic',S.magic):0,nohaunt:()=>play('skipMagic'),
+ rroll:()=>{if(G.step==='race'&&G.race.pool.includes(S.me))raceRoll();return 1},
  quit:()=>{S.quit=true},noquit:()=>{S.quit=false},yesquit:()=>{S.quit=false;clearTimeout(T);S.scr='start';S.lobby=[]},
 };
-let FAST=false;
-const ready=()=>{if(!S.item||S.built>1||S.nb)return false;const p=me(),c=costOf(p,S.item);return has(p,c)&&MATS.every(m=>S.sel[m]===(c[m]||0))};
+function unhold(ms){const g=G;setTimeout(()=>{if(G!==g||!S.hold)return;S.hold='';if(S.scr==='game'){S.view=S.me;draw()}},ms)}
+const ready=()=>{if(!S.item||S.hold||G.step!=='build'||G.noBuild)return false;const p=me(),c=costOf(p,S.item);return has(p,c)&&MATS.every(m=>S.sel[m]===(c[m]||0))};
 function arrive(){clearTimeout(T);T=setTimeout(()=>{if(S.scr!=='wait')return;
- if(S.host){if(S.lobby.length<3){let n;n=freshName();S.lobby.push({n,in:false});draw();arrive()}}
+ if(S.host){if(S.lobby.length<3){S.lobby.push({n:freshName(),in:false});draw();arrive()}}
  else{if(!S.lobby.length){S.lobby.push({n:freshName(),in:true});S.t0=1;draw();arrive()}else if(S.t0<2){S.lobby.push({n:freshName(),in:true});S.t0=2;draw();arrive()}else if(S.imr)newGame()}},S.host?1300:1600)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,...r]=b.dataset.a.split('|');if(!ACT[a](...r)||a==='skip')draw()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,...r]=b.dataset.a.split('|');if(!ACT[a](...r))draw()});
 document.addEventListener('input',e=>{if(e.target.dataset.f)S[e.target.dataset.f]=e.target.value});
 document.addEventListener('focusin',e=>{if(e.target.id==='nm')e.target.select()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')$app.querySelector('[data-a=room]').click()});
@@ -347,10 +232,10 @@ const btn=(t,a,c='',d)=>`<button class="btn ${c}" data-a="${a}" ${d?'disabled':'
 const costHtml=(c,z=20)=>Object.keys(c).map(k=>c[k]+ico(k,z)).join('&nbsp;');
 const nameBox=()=>`<label for="nm">Your island name</label><input id="nm" data-f="name" maxlength="18" autocomplete="off" value="${esc(S.name)}" placeholder="Type a made-up name"><p class="note">This name is yours if you want it! Or type your own made-up one. Don’t use your real name.</p>${btn('Auto-generate another','gen','b')}`;
 const missing=(p,k)=>{const c=costOf(p,k),m={};for(const x in c)if(p[x]<c[x])m[x]=c[x]-p[x];return m};
-function slot(p,k,bm){const own=p[k]>0,one=own&&k!=='spear',can=bm&&!one&&!S.nb&&S.built<2&&has(p,costOf(p,k)),open=bm&&S.built<2&&!S.nb;
+function slot(p,k,bm){const own=p[k]>0,one=own&&k!=='spear',can=bm&&!one&&!G.noBuild&&G.built<2&&has(p,costOf(p,k)),open=bm&&G.built<2&&!G.noBuild;
  const name=NM[k]+(k==='spear'&&own?' (have '+p.spear+')':''),low=one?'<span>Built</span>':open&&!can?`<span class="c need">Need ${costHtml(missing(p,k))}</span>`:`<span class="c">${costHtml(bm?costOf(p,k):COST[k])}</span>`;
  return bm?`<button class="slot ${one?'had':can?'can':'no'} ${S.item===k?'sel':''}" data-a="item|${k}">${can?'<em>Can build</em>':''}${ico(k,46)}<span>${name}</span>${low}</button>`:`<div class="slot ${own?'own':''}">${ico(k,40)}<span>${name}</span>${low}</div>`}
-function soupBox(p,bm){const kit=p.pot&&p.fire,food=p.f>2||p.c>2,t=!p.pot&&!p.fire?'Need a Pot and a Fire':!p.pot?'Need a Pot':!p.fire?'Need a Fire':!food?'Need 3 fish or 3 coconuts':bm?'Make it when you eat':'Ready to make!';
+function soupBox(p,bm){const kit=p.pot&&p.fire,food=p.fish>2||p.coconut>2,t=!p.pot&&!p.fire?'Need a Pot and a Fire':!p.pot?'Need a Pot':!p.fire?'Need a Fire':!food?'Need 3 fish or 3 coconuts':bm?'Make it when you eat':'Ready to make!';
  return`<div class="slot ${kit&&food&&!bm?'own':bm?'no':''}">${ico('pot',38)}<span>Soup</span><span>${t}</span></div>`}
 const DO={water:'Free drink every day, starting the day after you build it.',pot:'Makes soup if you also have a Fire.',fire:'Makes soup if you also have a Pot.',shelter:'Safe from cold nights, long journeys and the volcano.',fence:'Blocks animal cards.',spear:'Give it up to fight off some animals.',signal:'Survive Day 20 with it to be a top winner!'};
 // ---------- rules, from the family rulebook ----------
@@ -364,13 +249,13 @@ const RULES=[
 const ruleTabs=()=>`<div class="tabs">${RULES.map((x,i)=>`<button data-a="rtab|${i}" class="${S.rp===i?'on':''}" aria-pressed="${S.rp===i}">${x[0]}</button>`).join('')}</div>`;
 const rulePage=()=>`<div class="rtx"><h2 style="font-size:25px">${RULES[S.rp||0][0]}</h2>${RULES[S.rp||0][1]()}</div>`;
 const rulesUI=()=>S.rules?`<div class="rules"><div>${ruleTabs()}${btn('Close','rclose')}</div>${rulePage()}</div>`:'';
-const cls=i=>GC[i][1]==='b'?'bl':'cu';
-const moons=p=>`<div class="moons" role="img" aria-label="${5-p.mag} of 5 magic left">${[0,1,2,3,4].map(i=>`<i class="${i<5-p.mag?'on':''}"></i>`).join('')}</div>`;
-const ghostMat=(p,mine)=>`<div class="gin">${mine?'<h2 style="font-size:28px">You are a ghost</h2>':`<div class="who" style="background:${p.col}">${esc(p.n)}</div><h2>is a ghost</h2>`}${moons(p)}<p>${5-p.mag} magic left</p><p>${mine&&p.guard>=0?'Secretly guarding '+esc(S.P[p.guard].n):'Guarding someone in secret…'}</p></div>`;
+const cls=i=>MAGIC[i].type==='blessing'?'bl':'cu';
+const moons=p=>`<div class="moons" role="img" aria-label="${5-p.magic} of 5 magic left">${[0,1,2,3,4].map(i=>`<i class="${i<5-p.magic?'on':''}"></i>`).join('')}</div>`;
+const ghostMat=(p,mine)=>`<div class="gin">${mine?'<h2 style="font-size:28px">You are a ghost</h2>':`<div class="who" style="background:${COL[G.players.indexOf(p)]}">${esc(p.name)}</div><h2>is a ghost</h2>`}${moons(p)}<p>${5-p.magic} magic left</p><p>${mine&&p.guard>=0?'Secretly guarding '+esc(G.players[p.guard].name):'Guarding someone in secret…'}</p></div>`;
 function ghostUI(){const p=me();
- if(S.step==='guard')return`<div class="rip"><h1 style="font-size:34px">You’re a ghost now!</h1><p style="max-width:560px">You can’t win, but you can still change the game. Secretly pick one survivor to guard. If they make it to the end, you become Guardian of the Island!</p><div class="opts">${alive().map(q=>btn(esc(q.n),'guard|'+S.P.indexOf(q))).join('')}</div></div>`;
- if(S.step==='haunt')return`<div class="rip hn"><div class="hh"><h1 style="font-size:26px">Day ${S.day}: use your magic?</h1>${moons(p)}</div><div class="gg">${GC.map((g,i)=>`<button class="gc ${cls(i)} ${S.gsel===i?'on':''}" data-a="gsel|${i}" ${legal(p,i)?'':'disabled'} aria-pressed="${S.gsel===i}"><img src="${pic('ghost '+g[0])}" alt=""><b>${g[0]}</b><span>${S.gused.includes(i)?'Used':g[2]}</span></button>`).join('')}</div><div class="hh"><p>Blessings left: ${3-p.mb2} · Curses left: ${3-p.mc}</p><div class="opts" style="padding:0">${btn('Rules','ropen','b')}${btn('Not today','nohaunt','b')}${btn('Use magic','haunt','',S.gsel<0)}</div></div></div>`;
- if(S.step==='race'){const R=S.race,g=GC[R.c],won=R.win>=0,mine=R.pool.includes(S.me);return`<div class="rip"><h1 style="font-size:30px">${R.g===S.me?'You use':esc(S.P[R.g].n)+' uses'} ${g[0]}!</h1><p><img class="gp" src="${pic('ghost '+g[0])}" alt=""><span class="tag ${cls(R.c)}">${g[1]==='b'?'Blessing':'Curse'}</span> ${g[2]}</p><div class="rc">${R.all.map(i=>{const inn=R.pool.includes(i),w=R.win===i;return`<div class="${w?'w':won||!inn?'o':''}"><div class="die ${R.rolling&&inn?'roll':''}">${R.face[i]&&!(R.rolling&&inn)?ico(R.face[i],60):'<span class="big" style="font-size:38px;color:var(--ink)">?</span>'}</div><b>${i===S.me?'You':esc(S.P[i].n)}</b></div>`}).join('')}</div>${won?`<p class="big" aria-live="polite" style="font-size:23px;color:${g[1]==='b'?'#8fe3a0':'#ff9d8a'}">${R.win===S.me?'You':esc(S.P[R.win].n)}: ${R.res}</p>${btn('Keep going','rdone')}`:`<p aria-live="polite">${R.tip}</p>${mine?btn('Roll!','rroll','',R.rolling):''}`}</div>`}
+ if(step()==='guard')return`<div class="rip"><h1 style="font-size:34px">You’re a ghost now!</h1><p style="max-width:560px">You can’t win, but you can still change the game. Secretly pick one survivor to guard. If they make it to the end, you become Guardian of the Island!</p><div class="opts">${alive().map(q=>btn(esc(q.name),'guard|'+G.players.indexOf(q))).join('')}</div></div>`;
+ if(step()==='haunt')return`<div class="rip hn"><div class="hh"><h1 style="font-size:26px">Day ${G.day}: use your magic?</h1>${moons(p)}</div><div class="gg">${MAGIC.map((g,i)=>`<button class="gc ${cls(i)} ${S.magic===i?'on':''}" data-a="magic|${i}" ${R.canUseMagic(G,p,i)?'':'disabled'} aria-pressed="${S.magic===i}"><img src="${pic('ghost '+g.name)}" alt=""><b>${g.name}</b><span>${G.magicUsed.includes(i)?'Used':g.text}</span></button>`).join('')}</div><div class="hh"><p>Blessings left: ${3-p.blessings} · Curses left: ${3-p.curses}</p><div class="opts" style="padding:0">${btn('Rules','ropen','b')}${btn('Not today','nohaunt','b')}${btn('Use magic','haunt','',S.magic<0)}</div></div></div>`;
+ if(step()==='race'){const Q=G.race,g=MAGIC[Q.magic],won=Q.winner>=0,mine=Q.pool.includes(S.me);return`<div class="rip"><h1 style="font-size:30px">${Q.ghost===S.me?'You use':esc(G.players[Q.ghost].name)+' uses'} ${g.name}!</h1><p><img class="gp" src="${pic('ghost '+g.name)}" alt=""><span class="tag ${cls(Q.magic)}">${g.type==='blessing'?'Blessing':'Curse'}</span> ${g.text}</p><div class="rc">${Q.racers.map(i=>{const inn=Q.pool.includes(i),w=Q.winner===i;return`<div class="${w?'w':won||!inn?'o':''}"><div class="die ${S.rolling&&inn?'roll':''}">${Q.faces[i]&&!(S.rolling&&inn)?ico(Q.faces[i],60):'<span class="big" style="font-size:38px;color:var(--ink)">?</span>'}</div><b>${i===S.me?'You':esc(G.players[i].name)}</b></div>`}).join('')}</div>${won?`<p class="big" aria-live="polite" style="font-size:23px;color:${g.type==='blessing'?'#8fe3a0':'#ff9d8a'}">${Q.winner===S.me?'You':esc(G.players[Q.winner].name)}: ${magicWords(g.name,Q.result)}</p>${btn('Keep going','goon')}`:`<p aria-live="polite">${raceNews(g.type==='curse')}</p>${mine?btn('Roll!','rroll','',S.rolling):''}`}</div>`}
  return''}
 const GH='<svg class="i gh" width="84" height="84" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3C10 3 7 11 7 19V37L12 32 16 37 20 32 24 37 28 32 33 37V19C33 11 30 3 20 3z" fill="#fff"/><circle cx="15" cy="17" r="3" fill="#3b1530"/><circle cx="25" cy="17" r="3" fill="#3b1530"/></svg>';
 const V={
@@ -378,43 +263,42 @@ start:()=>`<div class="st"><h1 style="position:absolute;opacity:0;pointer-events
 make:()=>`<div class="tall"><div class="col"><div class="panel"><h1 style="font-size:32px">Make a room</h1>${nameBox()}<div>Your code is</div><div class="code">${S.code}</div><p class="err" role="alert" style="margin:0">${S.err||''}</p>${btn('Create','room')}</div>${btn('Back','go|start','b')}</div></div>`,
 join:()=>`<div class="tall"><div class="col"><div class="panel"><h1 style="font-size:32px">Join a game</h1>${nameBox()}<label for="cd">Code</label><input id="cd" data-f="code" maxlength="12" autocomplete="off" value="${esc(S.code)}" placeholder="PALM-4827"><p class="err" role="alert" style="margin:0">${S.err||''}</p>${btn('Enter','room')}</div>${btn('Back','go|start','b')}</div></div>`,
 wait:()=>`<div class="tall"><div class="col"><div class="panel"><h1 style="font-size:32px">Waiting room</h1><div class="code">${esc(S.code)}</div><div>${(S.host?[{n:S.name+' (you)',in:1},...S.lobby]:[...S.lobby.slice(0,1),{n:S.name+' (you)',in:1},...S.lobby.slice(1)]).map((l,i)=>`<div class="pl"><i class="dot" style="background:${l.in?COL[i]:'#ccc'}"></i><span>${esc(l.n)}</span>${l.in?(S.host&&i?'In!':''):btn('Let in','letin|'+(i-1))}</div>`).join('')}</div>${S.host?btn('Start the game','begin','',!S.lobby.some(l=>l.in)):S.imr?'<p class="note">Waiting for your friend to press Start…</p>':btn('I’m ready!','imready','',S.t0<2)}</div><div class="panel"><h2 style="font-size:28px">How to play</h2>${ruleTabs()}${rulePage()}</div>${btn('Leave','go|start','b')}</div></div>`,
-over:()=>{const p=me(),a=alive(),win=!p.dead,saved=q=>q.dead&&q.guard>=0&&!S.P[q.guard].dead,t=!a.length?'Nobody survived!':win?(a.length<2?'Last one standing. You win!':p.signal?'You’re a top winner!':'You survived!'):saved(p)?'You’re the Guardian of the Island!':a.length<2?esc(a[0].n)+' wins!':'Day 20 is over!';
- return`<div class="tall"><div class="col"><h1 class="title" style="font-size:40px">${t}</h1><div class="panel">${S.P.map(q=>`<div class="pl"><i class="dot" style="background:${q.col}"></i><span>${q===p?'You':esc(q.n)}<br><small style="font-weight:700">${q.dead?'Died on Day '+q.dd+(q.guard>=0?' · guarded '+(q.guard===S.me?'you':esc(S.P[q.guard].n)):'')+(saved(q)?'<br><b style="color:#7a3f98">Guardian of the Island!</b>':''):q.signal&&S.day>20?'Top winner with a Signal Fire!':'Survivor'}</small></span>${q.dead?GH.replace(/"84"/g,'"30"').replace('fill="#fff"','fill="#8a7a9c"'):q.hp+ico('heart',22)}</div>`).join('')}${btn('Play again','begin2')}${btn('Home','go|start','b')}</div></div></div>`},
-ready:()=>`<div id="stage"><div class="rdy">${S.rd.every(x=>x)?`<h1 style="font-size:40px">Get ready!</h1><p>${S.me?esc(S.P[0].n)+' goes first. You go second.':'You go first!'}</p><div class="big num" aria-live="polite">${S.cd>3?'':S.cd}</div><p>Last 20 days. Eat and drink every day!</p>`:`<h1 style="font-size:32px">Waiting for everyone to turn their phone</h1><div class="rl">${S.P.map((p,i)=>`<div><i class="dot" style="background:${p.col}"></i><span>${i===S.me?'You':esc(p.n)}</span><b style="color:${S.rd[i]?'#8fe3a0':'#ffc94a'}">${S.rd[i]?'Ready!':'Turning…'}</b></div>`).join('')}</div>`}</div></div>${S.hint?`<div class="hint"><div class="ph"></div><h1 style="font-size:34px">Turn your phone sideways</h1>${btn('I turned it','hint')}</div>`:''}`,
-game:()=>{const p=S.P[S.view],mine=S.view===S.me,my=S.cur===S.me,bm=S.step==='build'&&mine;
- const ttl=my?{roll:'Your turn: roll!',build:'Your turn: build!',card:'Your turn: draw a card!',eat:'Your turn: eat and drink!',night:'The sun is setting…'}[S.step]||'':S.cur<0?'Day '+S.day+' begins':esc(cur().n)+'’s turn';
- return`<div id="stage"><div class="top ${my?'me':''}"><h2 aria-live="polite">${ttl}</h2>${S.P.map((q,i)=>`<button class="chip ${i===S.view?'on':''} ${q.dead?'dead':''}" data-a="see|${i}" aria-label="See ${esc(q.n)}’s island"><i class="dot" style="background:${q.col}"></i>${i===S.me?'You':''} ${q.hp}${ico('heart',15)}</button>`).join('')}<button class="chip" data-a="ropen" style="padding:3px 10px;background:var(--gold)">Rules</button><button class="chip" data-a="quit" aria-label="Quit the game" style="padding:3px 9px">✕</button></div>
+over:()=>{const p=me(),a=alive(),win=!p.dead,saved=q=>q.dead&&q.guard>=0&&!G.players[q.guard].dead,t=!a.length?'Nobody survived!':win?(a.length<2?'Last one standing. You win!':p.signal?'You’re a top winner!':'You survived!'):saved(p)?'You’re the Guardian of the Island!':a.length<2?esc(a[0].name)+' wins!':'Day 20 is over!';
+ return`<div class="tall"><div class="col"><h1 class="title" style="font-size:40px">${t}</h1><div class="panel">${G.players.map(q=>`<div class="pl"><i class="dot" style="background:${COL[G.players.indexOf(q)]}"></i><span>${q===p?'You':esc(q.name)}<br><small style="font-weight:700">${q.dead?'Died on Day '+q.diedDay+(q.guard>=0?' · guarded '+(q.guard===S.me?'you':esc(G.players[q.guard].name)):'')+(saved(q)?'<br><b style="color:#7a3f98">Guardian of the Island!</b>':''):q.signal&&G.day>20?'Top winner with a Signal Fire!':'Survivor'}</small></span>${q.dead?GH.replace(/"84"/g,'"30"').replace('fill="#fff"','fill="#8a7a9c"'):q.health+ico('heart',22)}</div>`).join('')}${btn('Play again','begin2')}${btn('Home','go|start','b')}</div></div></div>`},
+ready:()=>`<div id="stage"><div class="rdy">${S.rd.every(x=>x)?`<h1 style="font-size:40px">Get ready!</h1><p>${S.me?esc(G.players[0].name)+' goes first. You go second.':'You go first!'}</p><div class="big num" aria-live="polite">${S.cd>3?'':S.cd}</div><p>Last 20 days. Eat and drink every day!</p>`:`<h1 style="font-size:32px">Waiting for everyone to turn their phone</h1><div class="rl">${G.players.map((p,i)=>`<div><i class="dot" style="background:${COL[G.players.indexOf(p)]}"></i><span>${i===S.me?'You':esc(p.name)}</span><b style="color:${S.rd[i]?'#8fe3a0':'#ffc94a'}">${S.rd[i]?'Ready!':'Turning…'}</b></div>`).join('')}</div>`}</div></div>${S.hint?`<div class="hint"><div class="ph"></div><h1 style="font-size:34px">Turn your phone sideways</h1>${btn('I turned it','hint')}</div>`:''}`,
+game:()=>{const p=G.players[S.view],mine=S.view===S.me,my=G.turn===S.me,bm=step()==='build'&&mine;
+ const ttl=my?{roll:'Your turn: roll!',build:'Your turn: build!',card:'Your turn: draw a card!',eat:'Your turn: eat and drink!',night:'The sun is setting…'}[step()]||'':G.turn<0?'Day '+G.day+' begins':esc(cur().name)+'’s turn';
+ return`<div id="stage"><div class="top ${my?'me':''}"><h2 aria-live="polite">${ttl}</h2>${G.players.map((q,i)=>`<button class="chip ${i===S.view?'on':''} ${q.dead?'dead':''}" data-a="see|${i}" aria-label="See ${esc(q.name)}’s island"><i class="dot" style="background:${COL[G.players.indexOf(q)]}"></i>${i===S.me?'You':''} ${q.health}${ico('heart',15)}</button>`).join('')}<button class="chip" data-a="ropen" style="padding:3px 10px;background:var(--gold)">Rules</button><button class="chip" data-a="quit" aria-label="Quit the game" style="padding:3px 9px">✕</button></div>
  <div class="side">${side(my)}</div>
- <div class="mid"><button class="arr" data-a="view|-1" aria-label="Previous player">‹</button><div class="mat ${bm?'build':''} ${p.dead?'gm':''}" ${mine?'':`style="border-color:${p.col};border-width:6px"`}>${p.dead?ghostMat(p,mine):bm?toks(p):!mine?`<div class="hd"><div class="who" style="background:${p.col}">${esc(p.n)}</div><div class="row"><b>${p.shell?'Lucky Shell ':''}${p.mb?'Master Builder':''}</b>${Array.from({length:10},(_,i)=>`<span style="opacity:${i<p.hp?1:.18}">${ico('heart',18)}</span>`).join('')}</div></div>`:`<div class="hd"><div class="row"><i class="dot" style="background:${p.col};width:20px;height:20px"></i><b>&nbsp;${mine?'Your island':esc(p.n)+'’s island'}${p.shell?' · Lucky Shell':''}${p.mb?' · Master Builder':''}</b>${Array.from({length:10},(_,i)=>`<span style="opacity:${i<p.hp?1:.18}">${ico('heart',19)}</span>`).join('')}</div><div class="days" aria-label="Day ${S.day} of 20">${Array.from({length:20},(_,i)=>`<i class="${i+1<S.day?'p':i+1===S.day?'t':''}">${i+1}</i>`).join('')}</div></div>`}
+ <div class="mid"><button class="arr" data-a="view|-1" aria-label="Previous player">‹</button><div class="mat ${bm?'build':''} ${p.dead?'gm':''}" ${mine?'':`style="border-color:${COL[G.players.indexOf(p)]};border-width:6px"`}>${p.dead?ghostMat(p,mine):bm?toks(p):!mine?`<div class="hd"><div class="who" style="background:${COL[G.players.indexOf(p)]}">${esc(p.name)}</div><div class="row"><b>${p.shell?'Lucky Shell ':''}${p.builder?'Master Builder':''}</b>${Array.from({length:10},(_,i)=>`<span style="opacity:${i<p.health?1:.18}">${ico('heart',18)}</span>`).join('')}</div></div>`:`<div class="hd"><div class="row"><i class="dot" style="background:${COL[G.players.indexOf(p)]};width:20px;height:20px"></i><b>&nbsp;${mine?'Your island':esc(p.name)+'’s island'}${p.shell?' · Lucky Shell':''}${p.builder?' · Master Builder':''}</b>${Array.from({length:10},(_,i)=>`<span style="opacity:${i<p.health?1:.18}">${ico('heart',19)}</span>`).join('')}</div><div class="days" aria-label="Day ${G.day} of 20">${Array.from({length:20},(_,i)=>`<i class="${i+1<G.day?'p':i+1===G.day?'t':''}">${i+1}</i>`).join('')}</div></div>`}
  ${p.dead?'':`<div class="camp">${Object.keys(COST).map(k=>slot(p,k,bm)).join('')}${soupBox(p,bm)}</div>`}
  ${bm||p.dead?'':`<div class="bask">${MATS.map(k=>`<div data-b="${k}">${ico(k,40)}${p[k]}</div>`).join('')}</div>`}
- ${S.quit?`<div class="ov"><div class="card"><header style="background:var(--ink)">Quit this game?</header><p>You’ll go back to the start screen.</p><div class="opts">${btn('Keep playing','noquit')}${btn('Quit','yesquit','b')}</div></div></div>`:S.card?cardHtml():''}</div><button class="arr" data-a="view|1" aria-label="Next player">›</button></div>
- ${S.step==='rip'?`<div class="rip" role="alert">${GH}<h1>${S.show.map(i=>i===S.me?'You':esc(S.P[i].n)).join(' and ')} died!</h1><p>Day ${S.day} · ${alive().length===1?'1 survivor':alive().length+' survivors'} left</p>${btn('Keep going','rip')}</div>`:''}${ghostUI()}${rulesUI()}</div>
+ ${S.quit?`<div class="ov"><div class="card"><header style="background:var(--ink)">Quit this game?</header><p>You’ll go back to the start screen.</p><div class="opts">${btn('Keep playing','noquit')}${btn('Quit','yesquit','b')}</div></div></div>`:G.card?cardHtml():''}</div><button class="arr" data-a="view|1" aria-label="Next player">›</button></div>
+ ${step()==='announce'?`<div class="rip" role="alert">${GH}<h1>${G.announce.map(i=>i===S.me?'You':esc(G.players[i].name)).join(' and ')} died!</h1><p>Day ${G.day} · ${alive().length===1?'1 survivor':alive().length+' survivors'} left</p>${btn('Keep going','goon')}</div>`:''}${ghostUI()}${rulesUI()}</div>
  ${S.hint?`<div class="hint"><div class="ph"></div><h1 style="font-size:34px">Turn your phone sideways</h1>${btn('I turned it','hint')}</div>`:''}`}
 };
-ACT.begin2=()=>newGame();
 function toks(p){const any=MATS.some(k=>p[k]);return`<div class="toks">${any?MATS.filter(k=>p[k]).map(k=>`<div class="grp" style="flex:${p[k]} 1 0;max-width:${p[k]*42+16}px">${Array.from({length:p[k]},(_,i)=>`<button class="tok ${i<S.sel[k]?'on':''}" data-a="tok|${k}|${i}" aria-label="${NM[k]} ${i+1}" aria-pressed="${i<S.sel[k]}"><span>${ico(k,32)}</span></button>`).join('')}</div>`).join(''):'You have no materials right now.'}</div>`}
 function side(my){const p=me();
- if(!my)return`<div class="die">${S.step==='bot'&&S.bs>0&&S.face?ico(S.face,70):'<span class="big" style="font-size:44px;color:var(--ink)">?</span>'}</div><p aria-live="polite">${esc(S.say)||'Getting ready…'}</p>${btn(p.dead?'Skip to next day':'Skip ahead','skip','b',wait())}`;
+ if(!my)return`<div class="die">${S.bs>0&&S.face?ico(S.face,70):'<span class="big" style="font-size:44px;color:var(--ink)">?</span>'}</div><p aria-live="polite">${esc(S.say)||'Getting ready…'}</p>${btn(p.dead?'Skip to next day':'Skip ahead','skip','b',waiting())}`;
  if(S.view!==S.me)return`<p>You’re looking at a friend’s island.</p>${btn('Back to my island','home')}`;
- if(S.step==='roll')return`<button class="die ${S.rolling?'roll':''}" data-a="roll" aria-label="Roll the die">${S.face&&!S.rolling?ico(S.face,70):'<span class="big" style="font-size:44px;color:var(--ink)">?</span>'}</button><p>${S.face&&!S.rolling?'You got '+NM[S.face]+(S.dbl?' ×2':'')+'!<br>':''}${S.rolls} ${S.rolls===1?'roll':'rolls'} left</p>${btn('Roll','roll','',S.rolling||!S.rolls)}`;
- if(S.step==='build'){const c=S.item&&costOf(p,S.item);return`<div class="big" style="font-size:25px">${S.built} of 2 built</div><div class="count"><i class="${S.built>0?'on':''}"></i><i class="${S.built>1?'on':''}"></i></div><p style="min-height:58px">${S.nb?'Quicksand! You can’t build anything today.':S.built>1?'Nice building!':!S.item?Object.keys(COST).some(k=>(k==='spear'||!p[k])&&has(p,costOf(p,k)))?'Tap a box that says “Can build.”':'You don’t have enough to build anything right now.':!has(p,c)?'You need '+list(missing(p,S.item))+' more for that. '+DO[S.item]:ready()?'Ready! '+DO[S.item]:'Use exactly '+list(c)+'.'}</p>${btn('Build','build','',!ready())}${btn('I’m done','done','b')}`}
- if(S.step==='card')return`<button class="deck" data-a="deck" aria-label="Draw a card"></button><p><b>Tap the deck!</b></p><p>${S.deck.length} cards left</p>`;
- if(S.step==='eat'){const k=p.pot&&p.fire;return`${S.nc?'<p style="color:#8fe3a0">Safe Path: no card today!</p>':''}<p>${S.soup?'Yum! Soup is your meal and your drink. +2 health':`Eat: ${p.f?'1 fish':'no fish, −1 health'}<br>Drink: ${wet(p)?'free water':p.c?'1 coconut':'no coconut, −1 health'}`}</p>${k?btn('Soup: 3 fish','soup|f','b',p.f<3)+btn('Soup: 3 coconuts','soup|c','b',p.c<3):''}${btn(S.soup?'Finish':'Eat and drink','eat')}`}
+ if(step()==='roll')return`<button class="die ${S.rolling?'roll':''}" data-a="roll" aria-label="Roll the die">${S.face&&!S.rolling?ico(S.face,70):'<span class="big" style="font-size:44px;color:var(--ink)">?</span>'}</button><p>${S.face&&!S.rolling?'You got '+NM[S.face]+(G.double?' ×2':'')+'!<br>':''}${G.rolls} ${G.rolls===1?'roll':'rolls'} left</p>${btn('Roll','roll','',S.rolling||!G.rolls)}`;
+ if(step()==='build'){const c=S.item&&costOf(p,S.item);return`<div class="big" style="font-size:25px">${G.built} of 2 built</div><div class="count"><i class="${G.built>0?'on':''}"></i><i class="${G.built>1?'on':''}"></i></div><p style="min-height:58px">${G.noBuild?'Quicksand! You can’t build anything today.':G.built>1?'Nice building!':!S.item?Object.keys(COST).some(k=>(k==='spear'||!p[k])&&has(p,costOf(p,k)))?'Tap a box that says “Can build.”':'You don’t have enough to build anything right now.':!has(p,c)?'You need '+list(missing(p,S.item))+' more for that. '+DO[S.item]:ready()?'Ready! '+DO[S.item]:'Use exactly '+list(c)+'.'}</p>${btn('Build','build','',!ready())}${btn('I’m done','done','b')}`}
+ if(step()==='card')return`<button class="deck" data-a="deck" aria-label="Draw a card"></button><p><b>Tap the deck!</b></p><p>${G.deck.length} cards left</p>`;
+ if(step()==='eat'){const k=p.pot&&p.fire;return`${G.skipCard?'<p style="color:#8fe3a0">Safe Path: no card today!</p>':''}<p>${G.soup?'Yum! Soup is your meal and your drink. +2 health':`Eat: ${p.fish?'1 fish':'no fish, −1 health'}<br>Drink: ${R.hasFreeWater(G,p)?'free water':p.coconut?'1 coconut':'no coconut, −1 health'}`}</p>${k?btn('Soup: 3 fish','soup|fish','b',p.fish<3)+btn('Soup: 3 coconuts','soup|coconut','b',p.coconut<3):''}${btn(G.soup?'Finish':'Eat and drink','eat')}`}
  return`${ico('sun',64)}<p>${S.say}</p>${btn('End my turn','night')}`}
-function cardHtml(){const c=S.card,d=C[c.k],t=TY[d[1]],mine=S.cur===S.me;return`<div class="ov"><div class="card" style="border-color:${t[1]}"><header style="background:${t[1]}"><span>${d[0]}</span><div style="font:800 14px 'Fira Sans Condensed',sans-serif">${t[0]}${mine?'':' for '+esc(cur().n)}</div></header>${c.top&&c.opts?'':`<img class="pic" src="${pic(d[0])}" alt="">`}<p>${d[2]}</p>${c.res?`<p class="res" aria-live="polite" style="color:${/−/.test(c.res)?'#b3221f':'#1c6b38'}">${esc(c.res)}</p>`:''}${c.ask?`<p class="res">${c.ask}</p>`:''}${c.opts?`<div class="opts">${c.opts.map(o=>btn((o[2]?ico(o[2],24):'')+o[0],o[1])).join('')}</div>`:mine?`<div class="opts">${btn('OK','ok')}</div>`:''}</div></div>`}
+function cardHtml(){const c=G.card,d=CARDS[c.id],t=TY[d.type],opts=cardButtons(),q=cardQuestion(),mine=G.turn===S.me;return`<div class="ov"><div class="card" style="border-color:${t[1]}"><header style="background:${t[1]}"><span>${d.name}</span><div style="font:800 14px 'Fira Sans Condensed',sans-serif">${t[0]}${mine?'':' for '+esc(cur().name)}</div></header>${c.ask==='bottle'&&opts?'':`<img class="pic" src="${pic(d.name)}" alt="">`}<p>${d.text}</p>${c.result?`<p class="res" aria-live="polite" style="color:${/−/.test(cardWords(c.result))?'#b3221f':'#1c6b38'}">${esc(cardWords(c.result))}</p>`:''}${q?`<p class="res">${q}</p>`:''}${opts?`<div class="opts">${opts.map(o=>btn((o[2]?ico(o[2],24):'')+o[0],o[1])).join('')}</div>`:mine?`<div class="opts">${btn('OK','ok')}</div>`:''}</div></div>`}
 function fit(){const s=document.getElementById('stage');if(!s)return;const W=innerWidth,H=innerHeight,rot=H>W&&W<600,L=rot?H:W,B=rot?W:H,w=Math.max(720,Math.min(880,380*L/B)),k=Math.min(L/w,B/380);s.style.width=w+'px';s.style.transform=`translate(-50%,-50%) ${rot?'rotate(90deg) ':''}scale(${k})`}
 let lastCard='',lastScr='';
-function draw(){const o=$app.querySelector('.tall'),y=o&&S.scr===lastScr?o.scrollTop:0;lastScr=S.scr;$app.innerHTML=V[S.scr]();if(y)$app.querySelector('.tall').scrollTop=y;fit();const c=$app.querySelector('.ov .card'),id=S.card?S.cur+'-'+S.day+'-'+S.card.k:'';if(c&&id===lastCard)c.style.animation='none';lastCard=id;{const b=document.getElementById('bg'),t=S.scr==='game'||S.scr==='ready',q=t&&innerHeight>innerWidth&&innerWidth<600;b.style.cssText=q?`width:${innerHeight}px;height:${innerWidth}px;transform:translate(-50%,-50%) rotate(90deg)`:''}window.claude?.hot?.snapshot(()=>({S}))}
+function draw(){const o=$app.querySelector('.tall'),y=o&&S.scr===lastScr?o.scrollTop:0;lastScr=S.scr;$app.innerHTML=V[S.scr]();if(y)$app.querySelector('.tall').scrollTop=y;fit();const c=$app.querySelector('.ov .card'),id=G&&G.card?G.turn+'-'+G.day+'-'+G.card.id:'';if(c&&id===lastCard)c.style.animation='none';lastCard=id;{const b=document.getElementById('bg'),t=S.scr==='game'||S.scr==='ready',q=t&&innerHeight>innerWidth&&innerWidth<600;b.style.cssText=q?`width:${innerHeight}px;height:${innerWidth}px;transform:translate(-50%,-50%) rotate(90deg)`:''}window.claude?.hot?.snapshot(()=>({S,G}))}
 function fly(k){const st=document.getElementById('stage'),a=st?.querySelector('.die'),b=st?.querySelector(`[data-b=${k}]`);if(!a||!b||!a.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  const at=e=>{let x=e.offsetWidth/2-20,y=e.offsetHeight/2-20;while(e&&e!==st){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return[x,y]},[x,y]=at(a),[u,v]=at(b),d=document.createElement('div');d.className='fly';d.innerHTML=ico(k,44);d.style.cssText=`left:${x}px;top:${y}px`;st.append(d);
  d.animate([{transform:'scale(1.3)'},{transform:`translate(${(u-x)/2}px,${(v-y)/2-70}px) scale(1.6)`,offset:.5},{transform:`translate(${u-x}px,${v-y}px) scale(.8)`}],{duration:800,easing:'ease-in-out'}).onfinish=()=>d.remove()}
 addEventListener('resize',fit);
-function boot(d){if(d&&d.S)S=d.S;S.rolling=false;resume()}
+function boot(d){if(d&&d.S){S=d.S;G=d.G||null}S.rolling=false;S.hold='';resume()}
 // restart whatever was waiting on a timer
-function resume(){draw();if(S.rules)return;if(S.scr==='wait')arrive();if(S.scr==='ready'){S.rd=S.rd||S.P.map(()=>true);count()}if(S.scr==='game'){if(S.step==='bot'&&!wait())plan(900);if(S.step==='rip')T=setTimeout(ripDone,4000);if(S.step==='race'){if(S.race.win>=0)T=setTimeout(nextGhost,3000);else{S.race.rolling=false;draw();raceNext(900)}}if(S.step==='roll'&&!S.rolls)S.step='build',draw();if(S.step==='build'&&S.built>1)toCard(),draw()}}
-setTimeout(()=>[...C.map(c=>c[0]),...GC.map(g=>'ghost '+g[0])].forEach(n=>{new Image().src=pic(n)}),1500);
-window.__t={get S(){return S},ACT,botStep,wait,fast(){FAST=true},draw};
+function resume(){if(S.scr==='game'){if(G.step==='race')S.rolling=false;return advance()}draw();if(S.rules)return;if(S.scr==='wait')arrive();if(S.scr==='ready')count()}
+setTimeout(()=>[...CARDS.map(c=>c.name),...MAGIC.map(g=>'ghost '+g.name)].forEach(n=>{new Image().src=pic(n)}),1500);
+window.__t={get S(){return S},get G(){return G},set G(g){G=g},ACT,draw,advance,fast(){FAST=true}};
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
 }
 </script></body></html>

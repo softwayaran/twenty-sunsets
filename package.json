@@ -1,0 +1,7 @@
+{
+  "name": "twenty-sunsets",
+  "private": true,
+  "description": "Twenty Sunsets: An Island Survival Game",
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=20" }
+}
