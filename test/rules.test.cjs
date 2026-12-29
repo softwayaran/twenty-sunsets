@@ -421,6 +421,22 @@ test('magic that changes your next turn', () => {
   assert.equal(safe.step, 'eat');
 });
 
+test('silly choices from a broken or cheating phone are refused', () => {
+  const silly = ['length', '__proto__', 'constructor', '0', -1, 1.5, 99, null, undefined, {}, [], true];
+  const ghost = haunting();
+  for (const x of silly) mustNot(ghost, 3, 'useMagic', x);
+  const prints = setUp();
+  drawThis(prints, 'Mysterious Footprints');
+  for (const x of silly) mustNot(prints, 0, 'choosePlayer', x);
+  const guard = setUp({ health: 1 });
+  drawThis(guard, 'Exhausted'); must(guard, 0, 'ok'); must(guard, 0, 'goOn');
+  for (const x of silly) mustNot(guard, 0, 'guard', x);
+  const build = setUp({ wood: 9, rock: 9 });
+  build.step = 'build';
+  for (const x of silly) mustNot(build, 0, 'build', x);
+  for (const x of silly.filter(x => x !== 0)) assert.equal(R.act(build, x, 'doneBuilding').ok, false);
+});
+
 // ---------- the end ----------
 test('the last survivor wins right away', () => {
   const game = setUp({ health: 1 }, 2);

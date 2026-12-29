@@ -159,7 +159,7 @@ const hasFreeWater = (game, p) => p.water > 0 && p.waterDay < game.day;
 const canMakeSoup = (p, food) => (food === 'fish' || food === 'coconut') && p.pot > 0 && p.fire > 0 && p[food] >= 3;
 
 // Can this ghost use this magic?
-const canUseMagic = (game, p, m) => !!MAGIC[m] && p.dead && p.magic < MAGIC_USES && !game.magicUsed.includes(m)
+const canUseMagic = (game, p, m) => Number.isInteger(m) && !!MAGIC[m] && p.dead && p.magic < MAGIC_USES && !game.magicUsed.includes(m)
   && (MAGIC[m].type === 'blessing' ? p.blessings : p.curses) < MAX_OF_EACH;
 
 function hurt(game, p, amount) {
@@ -490,7 +490,7 @@ const ACTIONS = {
   choosePlayer(game, who, seat) {
     const no = notAsked(game, who, 'footprints');
     if (no) return no;
-    if (seat === who || !game.players[seat] || !canGive(game.players[seat])) return 'Pick a player who has something to give';
+    if (!Number.isInteger(seat) || seat === who || !game.players[seat] || !canGive(game.players[seat])) return 'Pick a player who has something to give';
     ask(game, 'give', seat);
   },
   give(game, who, material) {
@@ -550,7 +550,7 @@ const ACTIONS = {
   // Ghosts
   guard(game, who, seat) {
     if (game.step !== 'guard' || !game.needGuard.includes(who)) return 'You can’t do that right now';
-    if (!game.players[seat] || game.players[seat].dead) return 'Pick a survivor';
+    if (!Number.isInteger(seat) || !game.players[seat] || game.players[seat].dead) return 'Pick a survivor';
     game.players[who].guard = seat;
     game.needGuard = game.needGuard.filter(i => i !== who);
     if (!game.needGuard.length) carryOn(game);
@@ -580,7 +580,7 @@ const ACTIONS = {
 
 function act(game, who, action, choice, rng = Math.random) {
   random = rng;
-  if (!game.players[who]) return { ok: false, why: 'Who is that?' };
+  if (!Number.isInteger(who) || !game.players[who]) return { ok: false, why: 'Who is that?' };
   if (!Object.hasOwn(ACTIONS, action)) return { ok: false, why: 'That’s not something you can do' };
   const why = ACTIONS[action](game, who, choice);
   return why ? { ok: false, why } : { ok: true };
