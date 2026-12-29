@@ -23,6 +23,7 @@ Stay alive until the end of Day 20 to win. Survive with a Signal Fire and you're
 
 ## What's next
 
+- [x] The rules in their own file, with tests, so a server can be the referee
 - [ ] Real rooms, so friends can play on their own phones
 - [ ] Only people with the room code can ask to join, and the room maker lets them in
 - [ ] A 2-minute turn timer with an "Are you still there?" warning
@@ -32,7 +33,10 @@ Stay alive until the end of Day 20 to win. Survive with a Signal Fire and you're
 
 | Folder or file | What it is |
 |---|---|
-| `public/index.html` | The whole game: screens, style and rules |
+| `public/rules.js` | The referee: every rule and all 62 cards |
+| `public/bots.js` | How the pretend friends decide what to do |
+| `public/index.html` | The screens: what you see and tap |
+| `test/rules.test.cjs` | Tests that check the rules by themselves |
 | `public/art/` | All the pictures |
 | `public/fonts/` | The letter style (Fira Sans Condensed, a free font) |
 | `public/manifest.json` and icons | Lets you put the game on a phone's home screen |
@@ -41,9 +45,22 @@ Stay alive until the end of Day 20 to win. Survive with a Signal Fire and you're
 
 Open `public/index.html` in a browser. There's nothing to install.
 
+## Check the rules
+
+If you have [Node.js](https://nodejs.org), run this in the project's folder:
+
+```
+npm test
+```
+
+It checks things like "a Fence stops the monkeys" and plays 2,000 games by itself to look for mistakes.
+
 ## Words we learned
 
 - **Repo:** a project's folder, kept safely online
 - **Commit:** a save point with a note about what changed
 - **Deploy:** put the newest version on the internet
 - **Server:** the computer that sends out the files
+- **Test:** code that checks other code
+- **Branch:** a copy where you can try changes safely
+- **Pull request:** asking to add your branch's changes to the real version
