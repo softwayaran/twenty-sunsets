@@ -41,6 +41,7 @@ Stay alive until the end of Day 20 to win. Survive with a Signal Fire and you're
 | `server/worker.js` | The server: sends messages between the phones and the rooms |
 | `test/` | Tests for the rules, the rooms and the server |
 | `wrangler.jsonc` | Tells Cloudflare how to run it all |
+| `.github/workflows/deploy.yml` | The robot helper that runs the tests and puts new versions online |
 | `public/art/` | All the pictures |
 | `public/fonts/` | The letter style (Fira Sans Condensed, a free font) |
 | `public/manifest.json` and icons | Lets you put the game on a phone's home screen |
@@ -71,4 +72,6 @@ The tests check things like "a Fence stops the monkeys" and plays 2,000 games by
 - **WebSocket:** a phone line between your phone and the server that stays open
 - **Test:** code that checks other code
 - **Branch:** a copy where you can try changes safely
+- **CI/CD:** a robot helper that tests every change, then deploys it if the tests pass
+- **Secret:** a password for robots, kept locked up in GitHub's settings and never in the code
 - **Pull request:** asking to add your branch's changes to the real version
