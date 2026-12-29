@@ -24,6 +24,7 @@ Stay alive until the end of Day 20 to win. Survive with a Signal Fire and you're
 ## What's next
 
 - [x] The rules in their own file, with tests, so a server can be the referee
+- [x] The server that runs the rooms (the phones aren't connected to it yet)
 - [ ] Real rooms, so friends can play on their own phones
 - [ ] Only people with the room code can ask to join, and the room maker lets them in
 - [ ] A 2-minute turn timer with an "Are you still there?" warning
@@ -36,7 +37,10 @@ Stay alive until the end of Day 20 to win. Survive with a Signal Fire and you're
 | `public/rules.js` | The referee: every rule and all 62 cards |
 | `public/bots.js` | How the pretend friends decide what to do |
 | `public/index.html` | The screens: what you see and tap |
-| `test/rules.test.cjs` | Tests that check the rules by themselves |
+| `server/room.js` | One room: who is in it, whose turn it is, and the turn timer |
+| `server/worker.js` | The server: sends messages between the phones and the rooms |
+| `test/` | Tests for the rules, the rooms and the server |
+| `wrangler.jsonc` | Tells Cloudflare how to run it all |
 | `public/art/` | All the pictures |
 | `public/fonts/` | The letter style (Fira Sans Condensed, a free font) |
 | `public/manifest.json` and icons | Lets you put the game on a phone's home screen |
@@ -53,7 +57,9 @@ If you have [Node.js](https://nodejs.org), run this in the project's folder:
 npm test
 ```
 
-It checks things like "a Fence stops the monkeys" and plays 2,000 games by itself to look for mistakes.
+To test the real server too, run `npm install` once, then `npm run test:server`.
+
+The tests check things like "a Fence stops the monkeys" and plays 2,000 games by itself to look for mistakes.
 
 ## Words we learned
 
@@ -61,6 +67,8 @@ It checks things like "a Fence stops the monkeys" and plays 2,000 games by itsel
 - **Commit:** a save point with a note about what changed
 - **Deploy:** put the newest version on the internet
 - **Server:** the computer that sends out the files
+- **Referee (or "authoritative server"):** the one copy of the game everybody trusts
+- **WebSocket:** a phone line between your phone and the server that stays open
 - **Test:** code that checks other code
 - **Branch:** a copy where you can try changes safely
 - **Pull request:** asking to add your branch's changes to the real version

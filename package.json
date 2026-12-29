@@ -1,7 +1,13 @@
 {
   "name": "twenty-sunsets",
   "private": true,
+  "type": "module",
   "description": "Twenty Sunsets: An Island Survival Game",
-  "scripts": { "test": "node --test" },
-  "engines": { "node": ">=20" }
+  "scripts": {
+    "test": "node --test test/rules.test.cjs test/room.test.js",
+    "test:server": "node --test test/server.test.js",
+    "dev": "wrangler dev"
+  },
+  "engines": { "node": ">=22.19" },
+  "devDependencies": { "wrangler": "4.177.0" }
 }
