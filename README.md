@@ -1,0 +1,49 @@
+# Twenty Sunsets: An Island Survival Game
+
+You're stranded on a deserted island. Can you last twenty sunsets?
+
+This is the phone version of our family's board game, for 2 to 4 players. We made up the game, wrote the rules, and are learning how to turn it into a real app.
+
+## How to play
+
+Each day, every player takes a turn:
+
+1. **Roll** the die 2 times to collect wood, rock, fish or coconuts.
+2. **Build** up to 2 things, like a Shelter or a Water Collector.
+3. **Draw** an event card. Watch out for monkeys!
+4. **Eat and drink.** Use 1 fish and 1 coconut, or make soup.
+
+Stay alive until the end of Day 20 to win. Survive with a Signal Fire and you're a top winner. If you run out of hearts, you become a ghost, with blessings and curses to use on the survivors.
+
+## What works now
+
+- The full game on one phone, with all 62 event cards
+- Ghosts, magic and the fish race
+- Pretend friends played by the computer
+
+## What's next
+
+- [ ] Real rooms, so friends can play on their own phones
+- [ ] Only people with the room code can ask to join, and the room maker lets them in
+- [ ] A 2-minute turn timer with an "Are you still there?" warning
+- [ ] No chat, and no playing with strangers
+
+## What's in this folder
+
+| Folder or file | What it is |
+|---|---|
+| `public/index.html` | The whole game: screens, style and rules |
+| `public/art/` | All the pictures |
+| `public/fonts/` | The letter style (Fira Sans Condensed, a free font) |
+| `public/manifest.json` and icons | Lets you put the game on a phone's home screen |
+
+## Try it on a computer
+
+Open `public/index.html` in a browser. There's nothing to install.
+
+## Words we learned
+
+- **Repo:** a project's folder, kept safely online
+- **Commit:** a save point with a note about what changed
+- **Deploy:** put the newest version on the internet
+- **Server:** the computer that sends out the files
