@@ -78,6 +78,8 @@ input{width:100%;height:50px;border-radius:12px;border:3px solid #c99a55;backgro
 .tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{min-height:42px;padding:4px 12px;border-radius:10px;background:#f3d79a;font-size:15px;text-align:left}.tabs .on{background:var(--ink);color:#fff}
 .rtx{font-weight:700;font-size:15.5px;line-height:1.32}.rtx b{font-weight:900}.rtx ul,.rtx ol{margin:6px 0;padding-left:21px}.rtx li{margin:5px 0}.rtx p{margin:4px 0}.rb{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 12px}.rb div{display:flex;align-items:center;gap:9px}.rb p{line-height:1.15;margin:3px 0}.rb .c{white-space:nowrap}.rb .c .i{display:inline;vertical-align:-3px}
 .who{color:#fff;font:800 31px/38px "Fira Sans Condensed",system-ui,sans-serif;text-align:center;border-radius:10px;text-shadow:0 2px 0 var(--ink);white-space:nowrap;align-self:stretch}
+.plain{min-height:44px;color:#fff;font-size:17px;text-decoration:underline;text-underline-offset:4px;text-shadow:0 1px 3px var(--ink)}.note2{background:var(--ink);border-radius:12px;padding:10px}.btn.sm{min-height:44px;font-size:16px;padding:4px 12px}.x{width:44px;height:44px;border-radius:12px;background:#ecd6a3;font-size:17px;flex:none}.pl small{font-weight:700;color:#6b3d2c}.cp{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.clk{font-weight:800;font-size:16px;background:#0003;border-radius:9px;padding:4px 11px}.clk.hot{background:var(--red)}.tst{background:var(--gold);color:var(--ink);border-radius:9px;padding:5px 8px;font-size:14px;line-height:1.15}
 .rl{width:340px;max-width:90%}.rl div{display:flex;align-items:center;gap:10px;padding:7px 0}.rl span{flex:1;text-align:left}.rdy p{margin:0}.num{font-size:110px;height:116px;color:var(--gold)}
 .fly{position:absolute;z-index:9;pointer-events:none}
 .hint{position:fixed;inset:0;z-index:20;background:#3b1530f2;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center;padding:24px}
@@ -88,10 +90,11 @@ input{width:100%;height:50px;border-radius:12px;border:3px solid #c99a55;backgro
 <div id="app"></div>
 <script src="rules.js"></script>
 <script src="bots.js"></script>
+<script src="online.js"></script>
 <script>
 {
 // The rules live in rules.js. This file is only the screens.
-const R=TwentySunsets,Bots=TwentySunsetsBots,{COST,CARDS,MAGIC}=R,MATS=R.MATERIALS;
+const R=TwentySunsets,Bots=TwentySunsetsBots,Net=TwentySunsetsOnline,{COST,CARDS,MAGIC}=R,MATS=R.MATERIALS;
 // ---------- pictures ----------
 const IC={
 heart:'<path d="M20 35C4 23 4 8 13 7q5 0 7 6q2-6 7-6C36 8 36 23 20 35z" fill="#e0403f" stroke="#7d1420" stroke-width="2"/>',
@@ -106,9 +109,7 @@ const COL=['#e0403f','#2f7fd6','#35a85a','#9a4fc4'];
 const A1=['Captain','Sandy','Salty','Lucky','Sleepy','Brave','Sneaky','Jolly','Mighty','Windy'],A2=['Coconut','Crab','Pelican','Turtle','Pineapple','Seagull','Mango','Dolphin','Starfish','Palm'];
 const rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)],esc=s=>String(s).replace(/[&<>"']/g,m=>'&#'+m.charCodeAt(0)+';');
 const mkName=()=>pick(A1)+' '+pick(A2);
-// a name nobody else in the room has
-const freshName=()=>{let n;do n=mkName();while([S.name,...S.lobby.map(l=>l.n)].some(x=>x.trim().toLowerCase()===n.toLowerCase()));return n};
-const mkCode=()=>pick(['PALM','SAND','WAVE','FISH','CRAB','REEF'])+'-'+(1000+rnd(9000));
+const shapeCode=c=>{const m=c.toUpperCase().match(/^\s*([A-Z]{4,8})[\s-]*(\d{4})\s*$/);return m?m[1]+'-'+m[2]:''};   // "palm 4827" works too
 const plural=(n,k)=>n+' '+(n>1&&(k==='rock'||k==='coconut'||k==='spear')?NM[k]+'s':NM[k]);
 const list=(o,sign)=>Object.keys(o).map(k=>(sign||'')+plural(o[k],k)).join(sign?', ':' and ');
 // The referee says what happened. These turn it into words for the person looking.
@@ -148,16 +149,18 @@ const cardQuestion=()=>{const c=G.card;return!c.ask||c.who!==S.me?'':c.ask==='bo
 
 // ---------- the game ----------
 // G is the game itself, and only the referee changes it. S is what this phone is showing.
-let S={scr:'start',name:'',code:'',lobby:[]},G=null,T=0,FAST=false,$app=document.getElementById('app');
+let S={scr:'start',name:'',code:'',rp:0},G=null,T=0,FAST=false,$app=document.getElementById('app');
 const me=()=>G.players[S.me],cur=()=>G.players[G.turn],alive=()=>R.alive(G),costOf=R.costOf,has=R.has;
 const step=()=>S.hold||G.step;   // S.hold keeps the last screen up for a moment, so you can see what you got
+const upright=()=>innerHeight>innerWidth&&innerWidth<600;
+const cardsLeft=()=>G.cardsLeft??G.deck.length;   // the server never tells us what is in the deck
 const botTurn=()=>G.turn>=0&&cur().bot&&['roll','build','card','eat','night'].includes(G.step);
 const waiting=()=>G.card&&G.card.ask;   // a bot answers right away, so this means a person has to choose
+// Practice: the bots play here on this phone, with no server
 function newGame(){
- const names=S.lobby.filter(l=>l.in).map(l=>l.n);
- S.me=S.host?0:1;names.splice(S.me,0,S.name);
- G=R.newGame(names.slice(0,4).map((name,i)=>({name,bot:i!==S.me})));
- S.rules=S.quit=false;S.hold='';S.key='';S.scr='ready';S.cd=4;S.view=S.me;S.hint=innerHeight>innerWidth&&innerWidth<600;S.rd=G.players.map((p,i)=>i===S.me&&!S.hint);draw();count()}
+ const names=[S.name];while(names.length<3){const n=mkName();if(!names.includes(n))names.push(n)}
+ S.on=false;S.room=null;S.me=0;G=R.newGame(names.map((name,i)=>({name,bot:i>0})));
+ S.rules=S.quit=false;S.hold='';S.key='';S.scr='ready';S.cd=4;S.view=0;S.hint=upright();S.rd=G.players.map((p,i)=>i===0&&!S.hint);draw();count()}
 function count(){clearTimeout(T);T=setTimeout(()=>{if(S.scr!=='ready')return;const w=S.rd.findIndex((x,i)=>!x&&i!==S.me);if(w>=0){S.rd[w]=true;draw();return count()}if(!S.rd[S.me])return;if(--S.cd<1){S.scr='game';advance()}else{draw();count()}},1000)}
 // Let the ghost bots decide, and get this phone ready when a new turn starts.
 function settle(){
@@ -166,14 +169,14 @@ function settle(){
   else if(G.step==='haunt'&&G.players[G.ghost].bot){const m=Bots.magic(G,G.ghost);m===null?R.act(G,G.ghost,'skipMagic'):R.act(G,G.ghost,'useMagic',m)}
   else break}
  const key=G.day+'/'+G.turn;
- if(S.key!==key){S.key=key;S.sel={wood:0,rock:0,fish:0,coconut:0};S.item=null;S.magic=-1;S.face=null;S.rolling=false;S.say='';S.bs=0;if(G.turn>=0)S.view=G.turn}}
+ if(S.key!==key){S.key=key;S.hold=S.made='';S.sel={wood:0,rock:0,fish:0,coconut:0};S.item=null;S.magic=-1;S.face=null;S.rolling=false;S.say='';S.bs=0;if(G.turn>=0)S.view=G.turn}}
 function advance(ms){settle();if(G.step==='over')S.scr='over';draw();later(ms)}
 // What happens next by itself, and when
-function later(ms){clearTimeout(T);if(S.scr!=='game'||S.rules)return;
+function later(ms){clearTimeout(T);if(S.on||S.scr!=='game'||S.rules)return;
  if(G.step==='announce')T=setTimeout(goOn,4000);
  else if(G.step==='race'){if(G.race.winner>=0)T=setTimeout(goOn,4500);else if(!G.race.pool.includes(S.me))T=setTimeout(raceRoll,ms||(G.race.news==='start'?2200:1300))}
  else if(botTurn()&&!waiting())T=setTimeout(()=>{botStep();advance()},ms||(S.bs===0?900:S.bs===3?2300:1300))}
-function goOn(){if(S.scr!=='game')return;R.act(G,S.me,'goOn');advance(botTurn()&&S.bs?300:0)}
+function goOn(){if(S.on||S.scr!=='game')return;R.act(G,S.me,'goOn');advance(botTurn()&&S.bs?300:0)}
 function raceRoll(){if(S.scr!=='game'||G.step!=='race'||S.rolling||G.race.winner>=0)return;S.rolling=true;draw();clearTimeout(T);T=setTimeout(()=>{if(S.scr!=='game'||G.step!=='race')return;S.rolling=false;R.act(G,G.race.pool[0],'rollRace');advance()},FAST?0:550)}
 // A bot's turn, one piece at a time so everyone can watch
 function botStep(){
@@ -186,43 +189,91 @@ function botStep(){
  else{go('endTurn');settle();return}
  S.bs++}
 // Ask the referee to do something for the person holding this phone.
-const play=(action,choice)=>{R.act(G,S.me,action,choice);advance();return 1};
+const play=(action,choice)=>{if(S.on){tell({type:'play',action,choice});return 1}R.act(G,S.me,action,choice);advance();return 1};
+// ---------- real rooms ----------
+// The server sends the whole room every time something changes. We just show it.
+const tell=msg=>{S.toast='';if(!Net.send(msg)){S.lost=true;S.rolling=false;draw()}};
+const mePerson=()=>S.room.people.find(p=>p.id===S.room.you),hosting=()=>S.room.host===S.room.you;
+const timeLeft=()=>S.clockAt?Math.max(0,S.clockAt-Date.now()):0;
+const mmss=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const myClock=()=>S.on&&S.room.clock?.kind==='turn'&&G&&G.turn===S.me&&!S.room.auto;
+let laterRoom=null;   // news that came in while the fish race dice were still rolling
+function onRoom(room){
+ S.lost=false;
+ if(laterRoom){laterRoom=room;return}
+ const was=S.on&&S.scr==='game'&&G?.step==='race'&&G.race,now=room.game?.race,look=x=>JSON.stringify([x.faces,x.pool,x.winner]);
+ if(was&&now&&was.winner<0&&look(was)!==look(now)){laterRoom=room;S.rolling=true;draw();setTimeout(()=>{const x=laterRoom;laterRoom=null;S.rolling=false;if(S.on&&x)show(x)},600);return}
+ show(room)}
+function show(room){
+ const before=G,stage=S.room?.stage;
+ S.on=true;S.room=room;S.code=room.code;S.me=room.seat;S.clockAt=room.clock?Date.now()+room.clock.left:0;S.startAt=room.canStartAnywayIn===null?0:Date.now()+room.canStartAnywayIn;
+ if(stage!==room.stage)S.toast='';
+ if(room.stage==='waiting'){G=null;S.scr='wait';S.hold=S.key='';S.rules=S.quit=false}
+ else if(room.stage==='turning'||room.stage==='counting'){
+  if(S.scr!=='ready'){S.scr='ready';S.hint=upright()}
+  if(!S.hint&&room.stage==='turning'&&!mePerson().turned)tell({type:'turned'})}
+ else{G=room.game;S.hint=false;const fresh=S.scr!=='game'&&S.scr!=='over';if(fresh){S.key=S.hold='';S.rules=S.quit=false}settle();changes(fresh?null:before);S.scr=room.stage==='over'?'over':'game'}
+ S.warn=warnNow();draw();if(S.flying){const k=S.flying;S.flying='';fly(k)}}
+// What is different from a moment ago? That tells us what to say and which picture to move.
+function changes(b){
+ if(G.turn<0||!G.rolled)return;
+ const mine=G.turn===S.me,same=b&&b.day===G.day&&b.turn===G.turn,p=cur(),q=same&&b.players[G.turn];
+ if(G.rolled.length){S.face=G.rolled[G.rolled.length-1];if(!mine&&!G.built&&!G.card&&!G.meal)S.say='Rolled '+G.rolled.map(k=>NM[k]).join(', ')+(G.double?' (doubled!)':'')}
+ if(!same){S.rolling=false;return}
+ if(G.rolled.length>b.rolled.length){S.rolling=false;if(S.view===G.turn)S.flying=S.face;if(mine&&G.step!=='roll'){S.hold='roll';unhold(1100)}}
+ if(mine&&b.step==='build'&&G.step!=='build'&&G.built===2){S.hold='build';unhold(900)}
+ if(!mine&&b.step==='build'&&G.built>b.built){const m=Object.keys(COST).filter(k=>p[k]>q[k]).map(k=>NM[k]).join(', ');S.made=(S.made?S.made+', ':'')+m;S.say='Built: '+S.made}
+ if(!mine&&G.card)S.say='Drew a card';
+ if(G.meal&&(!b.meal||!S.say))S.say=mealWords(G.meal)}
+const warnNow=()=>!!(myClock()&&timeLeft()<=30000);
+// Count down without redrawing everything
+setInterval(()=>{if(!S.on||!S.room)return;
+ document.querySelectorAll('[data-clock]').forEach(e=>{e.textContent=mmss(timeLeft())});
+ document.querySelectorAll('[data-count]').forEach(e=>{e.textContent=Math.min(3,Math.max(1,Math.ceil(timeLeft()/1000)))});
+ if(S.scr==='game'&&S.warn!==warnNow()){S.warn=warnNow();draw()}
+ if(S.scr==='ready'&&S.startAt&&Date.now()>S.startAt){S.startAt=0;S.canStart=true;draw()}},250);
+function hungUp(why){const joining=S.scr==='join'||S.scr==='make';S.on=S.busy=S.lost=S.rolling=S.quit=S.rules=false;S.room=G=laterRoom=null;S.hold='';if(joining)S.err=why;else{S.scr='start';S.notice=why}draw()}
+Net.listen({room:x=>{S.busy=false;if(x.stage!=='turning')S.canStart=false;onRoom(x)},bye:hungUp,no:why=>{S.toast=why;S.rolling=false;draw()},lost:()=>{S.lost=true;S.rolling=false;draw()}});
+const goodbye=()=>{Net.leave();S.on=S.quit=S.rules=S.lost=false;S.room=G=laterRoom=null;S.hold='';S.scr='start'};
 // ---------- buttons ----------
 const ACT={
- go:s=>{S.scr=s;S.err='';if((s==='make'||s==='join')&&!S.name.trim())S.name=mkName();if(s==='make'){S.host=true;S.code=mkCode()}if(s==='join'){S.host=false;S.code=''}if(s==='start'){clearTimeout(T);S.lobby=[]}},
+ go:s=>{S.scr=s;S.err=S.notice='';S.busy=false;if((s==='make'||s==='join')&&!S.name.trim())S.name=mkName();if(s==='join')S.code='';if(s==='start')clearTimeout(T)},
+ practice:()=>{if(!S.name.trim())S.name=mkName();S.notice='';newGame();return 1},
  gen:()=>{const o=S.name;do S.name=mkName();while(S.name===o)},
- room:()=>{S.name=S.name.trim();if(!S.name)return void(S.err='Pick a name first!');
-  S.code=S.code.trim().toUpperCase();if(!S.host&&!S.code)return void(S.err='Type the code your friend gave you. Any code works in practice.');
-  S.err='';S.scr='wait';S.lobby=[];S.t0=0;S.imr=false;S.rp=0;arrive()},
- letin:i=>{S.lobby[i].in=true},
- begin:()=>{if(S.lobby.some(l=>l.in)){newGame();return 1}},begin2:()=>{newGame();return 1},
- imready:()=>{S.imr=true;arrive()},rtab:i=>{S.rp=+i},ropen:()=>{clearTimeout(T);S.rules=true;S.rp=S.rp||0},rclose:()=>{S.rules=false;resume();return 1},
- hint:()=>{S.hint=false;if(S.scr==='ready'){S.rd[S.me]=true;count()}},
- roll:()=>{if(S.rolling||S.hold||G.step!=='roll')return;S.rolling=true;const g=G;setTimeout(()=>{if(G!==g||S.scr!=='game'||G.step!=='roll')return;S.rolling=false;R.act(G,S.me,'roll');S.face=G.rolled[G.rolled.length-1];if(G.step!=='roll')S.hold='roll';draw();fly(S.face);if(S.hold)unhold(1100)},FAST?0:650)},
+ room:()=>{S.name=S.name.trim();if(!S.name)return void(S.err='Pick a name first!');if(S.busy)return;
+  if(S.scr==='make'){S.busy=true;S.err='';Net.make(S.name).then(why=>{if(why){S.busy=false;S.err=why;draw()}});return}
+  const code=shapeCode(S.code);if(!code)return void(S.err='Type the code your friend gave you, like PALM-4827.');
+  S.code=code;S.busy=true;S.err='';Net.join(code,S.name)},
+ letin:id=>{tell({type:'letIn',id:+id});return 1},turnaway:id=>{tell({type:'turnAway',id:+id});return 1},
+ begin:()=>{tell({type:'start'});return 1},startanyway:()=>{tell({type:'startAnyway'});return 1},
+ imready:()=>{tell({type:'ready'});return 1},stillhere:()=>{tell({type:'stillHere'});return 1},
+ again:()=>{if(S.on)tell({type:'again'});else newGame();return 1},
+ leave:()=>goodbye(),
+ copy:()=>{navigator.clipboard?.writeText(S.code).then(()=>{S.toast='Copied! Send it to your friends.';draw()},()=>{})},
+ rtab:i=>{S.rp=+i},ropen:()=>{if(!S.on)clearTimeout(T);S.rules=true;S.rp=S.rp||0},rclose:()=>{S.rules=false;resume();return 1},
+ hint:()=>{S.hint=false;if(S.on){if(S.room.stage==='turning')tell({type:'turned'})}else if(S.scr==='ready'){S.rd[S.me]=true;count()}},
+ roll:()=>{if(S.rolling||S.hold||G.step!=='roll')return;S.rolling=true;if(S.on){setTimeout(()=>tell({type:'play',action:'roll'}),500);return}const g=G;setTimeout(()=>{if(G!==g||S.scr!=='game'||G.step!=='roll')return;S.rolling=false;R.act(G,S.me,'roll');S.face=G.rolled[G.rolled.length-1];if(G.step!=='roll')S.hold='roll';draw();fly(S.face);if(S.hold)unhold(1100)},FAST?0:650)},
  tok:(k,i)=>{i=+i;S.sel[k]=i<S.sel[k]?i:i+1;S.view=S.me},
  item:k=>{if(S.hold||G.step!=='build'||S.view!==S.me||G.noBuild)return;const p=me();if(k!=='spear'&&p[k])return;S.item=k;const c=costOf(p,k);MATS.forEach(m=>S.sel[m]=Math.min(p[m],c[m]||0))},
- build:()=>{if(!ready())return;R.act(G,S.me,'build',S.item);S.item=null;S.sel={wood:0,rock:0,fish:0,coconut:0};if(G.step!=='build'){S.hold='build';unhold(FAST?0:900)}},
+ build:()=>{if(!ready())return;const item=S.item;if(S.on){S.item=null;S.sel={wood:0,rock:0,fish:0,coconut:0};return play('build',item)}R.act(G,S.me,'build',S.item);S.item=null;S.sel={wood:0,rock:0,fish:0,coconut:0};if(G.step!=='build'){S.hold='build';unhold(FAST?0:900)}},
  done:()=>{if(S.hold)return;S.view=S.me;return play('doneBuilding')},
  deck:()=>play('draw'),
  shell:x=>play('shell',x==='1'),choose:x=>play('choose',x==='1'),treasure:()=>play('treasure'),pickMaterial:k=>play('pickMaterial',k),
- nextOnTop:id=>play('nextOnTop',+id),choosePlayer:i=>{R.act(G,S.me,'choosePlayer',+i);while(waiting()&&G.players[G.card.who].bot)R.act(G,G.card.who,...Bots.answer(G));advance();return 1},
- give:k=>{R.act(G,S.me,'give',k);advance(1800);return 1},
+ nextOnTop:id=>play('nextOnTop',+id),choosePlayer:i=>{if(S.on)return play('choosePlayer',+i);R.act(G,S.me,'choosePlayer',+i);while(waiting()&&G.players[G.card.who].bot)R.act(G,G.card.who,...Bots.answer(G));advance();return 1},
+ give:k=>{if(S.on)return play('give',k);R.act(G,S.me,'give',k);advance(1800);return 1},
  ok:()=>{S.view=S.me;return play('ok')},
  soup:k=>play('soup',k),
- eat:()=>{R.act(G,S.me,'eat');S.say=mealWords(G.meal);S.view=S.me;advance();return 1},
+ eat:()=>{S.view=S.me;if(S.on)return play('eat');R.act(G,S.me,'eat');S.say=mealWords(G.meal);S.view=S.me;advance();return 1},
  night:()=>play('endTurn'),goon:()=>{goOn();return 1},
  view:d=>{const n=G.players.length;S.view=(S.view+ +d+n)%n},home:()=>{S.view=S.me},see:i=>{S.view=+i},
  skip:()=>{if(!botTurn())return;clearTimeout(T);const c=G.turn,d=G.day,gh=me().dead;let n=0;while(S.scr==='game'&&botTurn()&&(gh||G.turn===c)&&G.day===d&&!waiting()&&n++<40)botStep();advance();return 1},
  guard:i=>play('guard',+i),magic:i=>{i=+i;if(R.canUseMagic(G,me(),i))S.magic=S.magic===i?-1:i},
  haunt:()=>S.magic>=0?play('useMagic',S.magic):0,nohaunt:()=>play('skipMagic'),
- rroll:()=>{if(G.step==='race'&&G.race.pool.includes(S.me))raceRoll();return 1},
- quit:()=>{S.quit=true},noquit:()=>{S.quit=false},yesquit:()=>{S.quit=false;clearTimeout(T);S.scr='start';S.lobby=[]},
+ rroll:()=>{if(S.on)return play('rollRace');if(G.step==='race'&&G.race.pool.includes(S.me))raceRoll();return 1},
+ quit:()=>{S.quit=true},noquit:()=>{S.quit=false},yesquit:()=>{S.quit=false;clearTimeout(T);if(S.on)goodbye();else S.scr='start'},
 };
-function unhold(ms){const g=G;setTimeout(()=>{if(G!==g||!S.hold)return;S.hold='';if(S.scr==='game'){S.view=S.me;draw()}},ms)}
+function unhold(ms){const g=G,key=S.key;setTimeout(()=>{if((S.on?S.key!==key:G!==g)||!S.hold)return;S.hold='';if(S.scr==='game'){S.view=S.me;draw()}},ms)}
 const ready=()=>{if(!S.item||S.hold||G.step!=='build'||G.noBuild)return false;const p=me(),c=costOf(p,S.item);return has(p,c)&&MATS.every(m=>S.sel[m]===(c[m]||0))};
-function arrive(){clearTimeout(T);T=setTimeout(()=>{if(S.scr!=='wait')return;
- if(S.host){if(S.lobby.length<3){S.lobby.push({n:freshName(),in:false});draw();arrive()}}
- else{if(!S.lobby.length){S.lobby.push({n:freshName(),in:true});S.t0=1;draw();arrive()}else if(S.t0<2){S.lobby.push({n:freshName(),in:true});S.t0=2;draw();arrive()}else if(S.imr)newGame()}},S.host?1300:1600)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const[a,...r]=b.dataset.a.split('|');if(!ACT[a](...r))draw()});
 document.addEventListener('input',e=>{if(e.target.dataset.f)S[e.target.dataset.f]=e.target.value});
 document.addEventListener('focusin',e=>{if(e.target.id==='nm')e.target.select()});
@@ -253,19 +304,24 @@ const cls=i=>MAGIC[i].type==='blessing'?'bl':'cu';
 const moons=p=>`<div class="moons" role="img" aria-label="${5-p.magic} of 5 magic left">${[0,1,2,3,4].map(i=>`<i class="${i<5-p.magic?'on':''}"></i>`).join('')}</div>`;
 const ghostMat=(p,mine)=>`<div class="gin">${mine?'<h2 style="font-size:28px">You are a ghost</h2>':`<div class="who" style="background:${COL[G.players.indexOf(p)]}">${esc(p.name)}</div><h2>is a ghost</h2>`}${moons(p)}<p>${5-p.magic} magic left</p><p>${mine&&p.guard>=0?'Secretly guarding '+esc(G.players[p.guard].name):'Guarding someone in secret…'}</p></div>`;
 function ghostUI(){const p=me();
+ if(step()==='guard'&&!G.needGuard.includes(S.me))return`<div class="rip">${GH}<h1 style="font-size:32px">${G.needGuard.map(i=>esc(G.players[i].name)).join(' and ')} ${G.needGuard.length>1?'are':'is'} choosing someone to guard…</h1></div>`;
+ if(step()==='haunt'&&G.ghost!==S.me)return`<div class="rip">${GH}<h1 style="font-size:32px">Day ${G.day}: will ${esc(G.players[G.ghost].name)} use magic?</h1></div>`;
  if(step()==='guard')return`<div class="rip"><h1 style="font-size:34px">You’re a ghost now!</h1><p style="max-width:560px">You can’t win, but you can still change the game. Secretly pick one survivor to guard. If they make it to the end, you become Guardian of the Island!</p><div class="opts">${alive().map(q=>btn(esc(q.name),'guard|'+G.players.indexOf(q))).join('')}</div></div>`;
  if(step()==='haunt')return`<div class="rip hn"><div class="hh"><h1 style="font-size:26px">Day ${G.day}: use your magic?</h1>${moons(p)}</div><div class="gg">${MAGIC.map((g,i)=>`<button class="gc ${cls(i)} ${S.magic===i?'on':''}" data-a="magic|${i}" ${R.canUseMagic(G,p,i)?'':'disabled'} aria-pressed="${S.magic===i}"><img src="${pic('ghost '+g.name)}" alt=""><b>${g.name}</b><span>${G.magicUsed.includes(i)?'Used':g.text}</span></button>`).join('')}</div><div class="hh"><p>Blessings left: ${3-p.blessings} · Curses left: ${3-p.curses}</p><div class="opts" style="padding:0">${btn('Rules','ropen','b')}${btn('Not today','nohaunt','b')}${btn('Use magic','haunt','',S.magic<0)}</div></div></div>`;
- if(step()==='race'){const Q=G.race,g=MAGIC[Q.magic],won=Q.winner>=0,mine=Q.pool.includes(S.me);return`<div class="rip"><h1 style="font-size:30px">${Q.ghost===S.me?'You use':esc(G.players[Q.ghost].name)+' uses'} ${g.name}!</h1><p><img class="gp" src="${pic('ghost '+g.name)}" alt=""><span class="tag ${cls(Q.magic)}">${g.type==='blessing'?'Blessing':'Curse'}</span> ${g.text}</p><div class="rc">${Q.racers.map(i=>{const inn=Q.pool.includes(i),w=Q.winner===i;return`<div class="${w?'w':won||!inn?'o':''}"><div class="die ${S.rolling&&inn?'roll':''}">${Q.faces[i]&&!(S.rolling&&inn)?ico(Q.faces[i],60):'<span class="big" style="font-size:38px;color:var(--ink)">?</span>'}</div><b>${i===S.me?'You':esc(G.players[i].name)}</b></div>`}).join('')}</div>${won?`<p class="big" aria-live="polite" style="font-size:23px;color:${g.type==='blessing'?'#8fe3a0':'#ff9d8a'}">${Q.winner===S.me?'You':esc(G.players[Q.winner].name)}: ${magicWords(g.name,Q.result)}</p>${btn('Keep going','goon')}`:`<p aria-live="polite">${raceNews(g.type==='curse')}</p>${mine?btn('Roll!','rroll','',S.rolling):''}`}</div>`}
+ if(step()==='race'){const Q=G.race,g=MAGIC[Q.magic],won=Q.winner>=0,mine=Q.pool.includes(S.me);return`<div class="rip"><h1 style="font-size:30px">${Q.ghost===S.me?'You use':esc(G.players[Q.ghost].name)+' uses'} ${g.name}!</h1><p><img class="gp" src="${pic('ghost '+g.name)}" alt=""><span class="tag ${cls(Q.magic)}">${g.type==='blessing'?'Blessing':'Curse'}</span> ${g.text}</p><div class="rc">${Q.racers.map(i=>{const inn=Q.pool.includes(i),w=Q.winner===i;return`<div class="${w?'w':won||!inn?'o':''}"><div class="die ${S.rolling&&inn?'roll':''}">${Q.faces[i]&&!(S.rolling&&inn)?ico(Q.faces[i],60):'<span class="big" style="font-size:38px;color:var(--ink)">?</span>'}</div><b>${i===S.me?'You':esc(G.players[i].name)}</b></div>`}).join('')}</div>${won?`<p class="big" aria-live="polite" style="font-size:23px;color:${g.type==='blessing'?'#8fe3a0':'#ff9d8a'}">${Q.winner===S.me?'You':esc(G.players[Q.winner].name)}: ${magicWords(g.name,Q.result)}</p>${S.on?'':btn('Keep going','goon')}`:`<p aria-live="polite">${raceNews(g.type==='curse')}</p>${mine?(S.on&&S.room.tapped.includes(S.me)&&!S.rolling?'<p>Waiting for the others…</p>':btn('Roll!','rroll','',S.rolling)):''}`}</div>`}
  return''}
 const GH='<svg class="i gh" width="84" height="84" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3C10 3 7 11 7 19V37L12 32 16 37 20 32 24 37 28 32 33 37V19C33 11 30 3 20 3z" fill="#fff"/><circle cx="15" cy="17" r="3" fill="#3b1530"/><circle cx="25" cy="17" r="3" fill="#3b1530"/></svg>';
 const V={
-start:()=>`<div class="st"><h1 style="position:absolute;opacity:0;pointer-events:none">Twenty Sunsets: An Island Survival Game</h1>${btn('Join a game','go|join','b')}${btn('Make a room','go|make')}<p class="sub" style="font-size:14px">Practice version: the friends are pretend.</p></div>`,
-make:()=>`<div class="tall"><div class="col"><div class="panel"><h1 style="font-size:32px">Make a room</h1>${nameBox()}<div>Your code is</div><div class="code">${S.code}</div><p class="err" role="alert" style="margin:0">${S.err||''}</p>${btn('Create','room')}</div>${btn('Back','go|start','b')}</div></div>`,
-join:()=>`<div class="tall"><div class="col"><div class="panel"><h1 style="font-size:32px">Join a game</h1>${nameBox()}<label for="cd">Code</label><input id="cd" data-f="code" maxlength="12" autocomplete="off" value="${esc(S.code)}" placeholder="PALM-4827"><p class="err" role="alert" style="margin:0">${S.err||''}</p>${btn('Enter','room')}</div>${btn('Back','go|start','b')}</div></div>`,
-wait:()=>`<div class="tall"><div class="col"><div class="panel"><h1 style="font-size:32px">Waiting room</h1><div class="code">${esc(S.code)}</div><div>${(S.host?[{n:S.name+' (you)',in:1},...S.lobby]:[...S.lobby.slice(0,1),{n:S.name+' (you)',in:1},...S.lobby.slice(1)]).map((l,i)=>`<div class="pl"><i class="dot" style="background:${l.in?COL[i]:'#ccc'}"></i><span>${esc(l.n)}</span>${l.in?(S.host&&i?'In!':''):btn('Let in','letin|'+(i-1))}</div>`).join('')}</div>${S.host?btn('Start the game','begin','',!S.lobby.some(l=>l.in)):S.imr?'<p class="note">Waiting for your friend to press Start…</p>':btn('I’m ready!','imready','',S.t0<2)}</div><div class="panel"><h2 style="font-size:28px">How to play</h2>${ruleTabs()}${rulePage()}</div>${btn('Leave','go|start','b')}</div></div>`,
+start:()=>`<div class="st"><h1 style="position:absolute;opacity:0;pointer-events:none">Twenty Sunsets: An Island Survival Game</h1>${btn('Join a game','go|join','b')}${btn('Make a room','go|make')}<button class="plain" data-a="practice">Practice with pretend friends</button>${S.notice?`<p class="sub note2" role="alert">${esc(S.notice)}</p>`:''}</div>`,
+make:()=>`<div class="tall"><div class="col"><div class="panel"><h1 style="font-size:32px">Make a room</h1>${nameBox()}<p class="note">Next, you’ll get a secret code to share with your friends.</p><p class="err" role="alert" style="margin:0">${S.err||''}</p>${btn(S.busy?'Making your room…':'Create','room','',S.busy)}</div>${btn('Back','go|start','b')}</div></div>`,
+join:()=>`<div class="tall"><div class="col"><div class="panel"><h1 style="font-size:32px">Join a game</h1>${nameBox()}<label for="cd">Code</label><input id="cd" data-f="code" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(S.code)}" placeholder="PALM-4827"><p class="err" role="alert" style="margin:0">${S.err||''}</p>${btn(S.busy?'Knocking…':'Enter','room','',S.busy)}</div>${btn('Back','go|start','b')}</div></div>`,
+wait:()=>{const v=S.room,you=mePerson(),host=hosting(),inn=v.people.filter(p=>p.in),knock=v.people.filter(p=>!p.in);
+ const rules=`<div class="panel"><h2 style="font-size:28px">How to play</h2>${ruleTabs()}${rulePage()}</div>`;
+ if(!v.letIn)return`<div class="tall"><div class="col"><div class="panel" style="text-align:center"><h1 style="font-size:32px">Knock, knock!</h1><p style="margin:0" role="status">Waiting for the room maker to let you in…</p></div>${rules}${btn('Leave','leave','b')}</div>${lostUI()}</div>`;
+ return`<div class="tall"><div class="col"><div class="panel"><h1 style="font-size:32px">Waiting room</h1><div class="code">${esc(v.code)}</div>${host?`<div class="cp"><p class="note">Send this code to your friends.</p>${btn('Copy','copy','b sm')}</div>`:''}<div>${inn.map((p,i)=>`<div class="pl"><i class="dot" style="background:${COL[i]}"></i><span>${esc(p.name)}${p.id===v.you?' (you)':''}</span><small>${!p.online?'Away':p.id===v.host?'Room maker':p.ready?'Ready!':'In'}</small>${host&&p.id!==v.you?`<button class="x" data-a="turnaway|${p.id}" aria-label="Remove ${esc(p.name)}">✕</button>`:''}</div>`).join('')}${knock.map(p=>`<div class="pl"><i class="dot" style="background:#ccc"></i><span>${esc(p.name)}<br><small>wants to join</small></span>${host?btn('Let in','letin|'+p.id,'sm',inn.length>3)+`<button class="x" data-a="turnaway|${p.id}" aria-label="Turn away ${esc(p.name)}">✕</button>`:''}</div>`).join('')}</div>${host?`<p class="note">Only let in people you know.</p>${btn('Start the game','begin','',inn.length<2)}`:you.ready?'<p class="note" role="status">Waiting for the room maker to press Start…</p>':btn('I’m ready!','imready')}${S.toast?`<p class="err" role="status" style="margin:0">${esc(S.toast)}</p>`:''}</div>${rules}${btn('Leave','leave','b')}</div>${lostUI()}</div>`},
 over:()=>{const p=me(),a=alive(),win=!p.dead,saved=q=>q.dead&&q.guard>=0&&!G.players[q.guard].dead,t=!a.length?'Nobody survived!':win?(a.length<2?'Last one standing. You win!':p.signal?'You’re a top winner!':'You survived!'):saved(p)?'You’re the Guardian of the Island!':a.length<2?esc(a[0].name)+' wins!':'Day 20 is over!';
- return`<div class="tall"><div class="col"><h1 class="title" style="font-size:40px">${t}</h1><div class="panel">${G.players.map(q=>`<div class="pl"><i class="dot" style="background:${COL[G.players.indexOf(q)]}"></i><span>${q===p?'You':esc(q.name)}<br><small style="font-weight:700">${q.dead?'Died on Day '+q.diedDay+(q.guard>=0?' · guarded '+(q.guard===S.me?'you':esc(G.players[q.guard].name)):'')+(saved(q)?'<br><b style="color:#7a3f98">Guardian of the Island!</b>':''):q.signal&&G.day>20?'Top winner with a Signal Fire!':'Survivor'}</small></span>${q.dead?GH.replace(/"84"/g,'"30"').replace('fill="#fff"','fill="#8a7a9c"'):q.health+ico('heart',22)}</div>`).join('')}${btn('Play again','begin2')}${btn('Home','go|start','b')}</div></div></div>`},
-ready:()=>`<div id="stage"><div class="rdy">${S.rd.every(x=>x)?`<h1 style="font-size:40px">Get ready!</h1><p>${S.me?esc(G.players[0].name)+' goes first. You go second.':'You go first!'}</p><div class="big num" aria-live="polite">${S.cd>3?'':S.cd}</div><p>Last 20 days. Eat and drink every day!</p>`:`<h1 style="font-size:32px">Waiting for everyone to turn their phone</h1><div class="rl">${G.players.map((p,i)=>`<div><i class="dot" style="background:${COL[G.players.indexOf(p)]}"></i><span>${i===S.me?'You':esc(p.name)}</span><b style="color:${S.rd[i]?'#8fe3a0':'#ffc94a'}">${S.rd[i]?'Ready!':'Turning…'}</b></div>`).join('')}</div>`}</div></div>${S.hint?`<div class="hint"><div class="ph"></div><h1 style="font-size:34px">Turn your phone sideways</h1>${btn('I turned it','hint')}</div>`:''}`,
+ return`<div class="tall"><div class="col"><h1 class="title" style="font-size:40px">${t}</h1><div class="panel">${G.players.map(q=>`<div class="pl"><i class="dot" style="background:${COL[G.players.indexOf(q)]}"></i><span>${q===p?'You':esc(q.name)}<br><small style="font-weight:700">${q.dead?'Died on Day '+q.diedDay+(q.guard>=0?' · guarded '+(q.guard===S.me?'you':esc(G.players[q.guard].name)):'')+(saved(q)?'<br><b style="color:#7a3f98">Guardian of the Island!</b>':''):q.signal&&G.day>20?'Top winner with a Signal Fire!':'Survivor'}</small></span>${q.dead?GH.replace(/"84"/g,'"30"').replace('fill="#fff"','fill="#8a7a9c"'):q.health+ico('heart',22)}</div>`).join('')}${!S.on||hosting()?btn('Play again','again'):'<p class="note">Waiting for the room maker to start another game…</p>'}${S.on?btn('Leave','leave','b'):btn('Home','go|start','b')}</div></div></div>`},
+ready:()=>S.on?readyOnline():`<div id="stage"><div class="rdy">${S.rd.every(x=>x)?`<h1 style="font-size:40px">Get ready!</h1><p>${S.me?esc(G.players[0].name)+' goes first. You go second.':'You go first!'}</p><div class="big num" aria-live="polite">${S.cd>3?'':S.cd}</div><p>Last 20 days. Eat and drink every day!</p>`:`<h1 style="font-size:32px">Waiting for everyone to turn their phone</h1><div class="rl">${G.players.map((p,i)=>`<div><i class="dot" style="background:${COL[G.players.indexOf(p)]}"></i><span>${i===S.me?'You':esc(p.name)}</span><b style="color:${S.rd[i]?'#8fe3a0':'#ffc94a'}">${S.rd[i]?'Ready!':'Turning…'}</b></div>`).join('')}</div>`}</div></div>${S.hint?`<div class="hint"><div class="ph"></div><h1 style="font-size:34px">Turn your phone sideways</h1>${btn('I turned it','hint')}</div>`:''}`,
 game:()=>{const p=G.players[S.view],mine=S.view===S.me,my=G.turn===S.me,bm=step()==='build'&&mine;
  const ttl=my?{roll:'Your turn: roll!',build:'Your turn: build!',card:'Your turn: draw a card!',eat:'Your turn: eat and drink!',night:'The sun is setting…'}[step()]||'':G.turn<0?'Day '+G.day+' begins':esc(cur().name)+'’s turn';
  return`<div id="stage"><div class="top ${my?'me':''}"><h2 aria-live="polite">${ttl}</h2>${G.players.map((q,i)=>`<button class="chip ${i===S.view?'on':''} ${q.dead?'dead':''}" data-a="see|${i}" aria-label="See ${esc(q.name)}’s island"><i class="dot" style="background:${COL[G.players.indexOf(q)]}"></i>${i===S.me?'You':''} ${q.health}${ico('heart',15)}</button>`).join('')}<button class="chip" data-a="ropen" style="padding:3px 10px;background:var(--gold)">Rules</button><button class="chip" data-a="quit" aria-label="Quit the game" style="padding:3px 9px">✕</button></div>
@@ -273,32 +329,43 @@ game:()=>{const p=G.players[S.view],mine=S.view===S.me,my=G.turn===S.me,bm=step(
  <div class="mid"><button class="arr" data-a="view|-1" aria-label="Previous player">‹</button><div class="mat ${bm?'build':''} ${p.dead?'gm':''}" ${mine?'':`style="border-color:${COL[G.players.indexOf(p)]};border-width:6px"`}>${p.dead?ghostMat(p,mine):bm?toks(p):!mine?`<div class="hd"><div class="who" style="background:${COL[G.players.indexOf(p)]}">${esc(p.name)}</div><div class="row"><b>${p.shell?'Lucky Shell ':''}${p.builder?'Master Builder':''}</b>${Array.from({length:10},(_,i)=>`<span style="opacity:${i<p.health?1:.18}">${ico('heart',18)}</span>`).join('')}</div></div>`:`<div class="hd"><div class="row"><i class="dot" style="background:${COL[G.players.indexOf(p)]};width:20px;height:20px"></i><b>&nbsp;${mine?'Your island':esc(p.name)+'’s island'}${p.shell?' · Lucky Shell':''}${p.builder?' · Master Builder':''}</b>${Array.from({length:10},(_,i)=>`<span style="opacity:${i<p.health?1:.18}">${ico('heart',19)}</span>`).join('')}</div><div class="days" aria-label="Day ${G.day} of 20">${Array.from({length:20},(_,i)=>`<i class="${i+1<G.day?'p':i+1===G.day?'t':''}">${i+1}</i>`).join('')}</div></div>`}
  ${p.dead?'':`<div class="camp">${Object.keys(COST).map(k=>slot(p,k,bm)).join('')}${soupBox(p,bm)}</div>`}
  ${bm||p.dead?'':`<div class="bask">${MATS.map(k=>`<div data-b="${k}">${ico(k,40)}${p[k]}</div>`).join('')}</div>`}
- ${S.quit?`<div class="ov"><div class="card"><header style="background:var(--ink)">Quit this game?</header><p>You’ll go back to the start screen.</p><div class="opts">${btn('Keep playing','noquit')}${btn('Quit','yesquit','b')}</div></div></div>`:G.card?cardHtml():''}</div><button class="arr" data-a="view|1" aria-label="Next player">›</button></div>
- ${step()==='announce'?`<div class="rip" role="alert">${GH}<h1>${G.announce.map(i=>i===S.me?'You':esc(G.players[i].name)).join(' and ')} died!</h1><p>Day ${G.day} · ${alive().length===1?'1 survivor':alive().length+' survivors'} left</p>${btn('Keep going','goon')}</div>`:''}${ghostUI()}${rulesUI()}</div>
+ ${S.quit?`<div class="ov"><div class="card"><header style="background:var(--ink)">Quit this game?</header><p>${S.on?'The game will play your turns for you, and you can’t come back.':'You’ll go back to the start screen.'}</p><div class="opts">${btn('Keep playing','noquit')}${btn('Quit','yesquit','b')}</div></div></div>`:G.card?cardHtml():''}</div><button class="arr" data-a="view|1" aria-label="Next player">›</button></div>
+ ${step()==='announce'?`<div class="rip" role="alert">${GH}<h1>${G.announce.map(i=>i===S.me?'You':esc(G.players[i].name)).join(' and ')} died!</h1><p>Day ${G.day} · ${alive().length===1?'1 survivor':alive().length+' survivors'} left</p>${S.on?'':btn('Keep going','goon')}</div>`:''}${ghostUI()}${rulesUI()}${warnUI()}${lostUI()}</div>
  ${S.hint?`<div class="hint"><div class="ph"></div><h1 style="font-size:34px">Turn your phone sideways</h1>${btn('I turned it','hint')}</div>`:''}`}
 };
 function toks(p){const any=MATS.some(k=>p[k]);return`<div class="toks">${any?MATS.filter(k=>p[k]).map(k=>`<div class="grp" style="flex:${p[k]} 1 0;max-width:${p[k]*42+16}px">${Array.from({length:p[k]},(_,i)=>`<button class="tok ${i<S.sel[k]?'on':''}" data-a="tok|${k}|${i}" aria-label="${NM[k]} ${i+1}" aria-pressed="${i<S.sel[k]}"><span>${ico(k,32)}</span></button>`).join('')}</div>`).join(''):'You have no materials right now.'}</div>`}
-function side(my){const p=me();
+function readyOnline(){const v=S.room,ps=v.people.filter(p=>p.in),go=v.stage==='counting',first=ps[0],slow=!go&&hosting()&&S.canStart&&!S.hint;
+ return`<div id="stage"><div class="rdy">${go?`<h1 style="font-size:40px">Get ready!</h1><p>${first.id===v.you?'You go first!':esc(first.name)+' goes first.'}</p><div class="big num" data-count>3</div><p>Last 20 days. Eat and drink every day!</p>`:`<h1 style="font-size:32px">Waiting for everyone to turn their phone</h1><div class="rl">${ps.map((p,i)=>`<div><i class="dot" style="background:${COL[i]}"></i><span>${p.id===v.you?'You':esc(p.name)}</span><b style="color:${p.turned?'#8fe3a0':'#ffc94a'}">${p.turned?'Ready!':'Turning…'}</b></div>`).join('')}</div>${slow?btn('Start without them','startanyway'):''}`}</div>${lostUI()}</div>${S.hint?`<div class="hint"><div class="ph"></div><h1 style="font-size:34px">Turn your phone sideways</h1>${btn('I turned it','hint')}</div>`:''}`}
+const lostUI=()=>S.on&&S.lost?`<div class="rip" style="z-index:9" role="alert"><h1 style="font-size:40px">Reconnecting…</h1><p>Your place is saved.</p>${btn('Leave the game','leave','b')}</div>`:'';
+// Is someone still there? Shows with 30 seconds left on your turn.
+const warnUI=()=>S.warn&&!S.room.extended&&!S.lost?`<div class="rip" style="z-index:9" role="alert"><h1 style="font-size:44px">Are you still there?</h1><p>The game will finish your turn in <b data-clock>${mmss(timeLeft())}</b></p>${btn('I’m still here!','stillhere')}</div>`:'';
+const clockUI=()=>S.on&&S.room.clock?.kind==='turn'&&!S.room.auto?`<p class="clk ${S.warn?'hot':''}">Time left <span data-clock>${mmss(timeLeft())}</span></p>`:'';
+const toastUI=()=>S.on&&S.toast?`<p class="tst" role="status">${esc(S.toast)}</p>`:'';
+function side(my){return clockUI()+toastUI()+sideMain(my)}
+function sideMain(my){const p=me();
+ if(S.on&&my&&S.room.auto)return'<p>Time ran out, so the game is finishing this turn for you. You can play your next one!</p>';
+ if(S.on&&!my){const t=G.turn>=0&&S.room.people.find(x=>x.name===cur().name),gone=t&&(t.left?'They left, so the game plays for them.':!t.online?'They lost their connection.':S.room.auto?'Time ran out, so the game is finishing their turn.':'');return`<div class="die">${S.face?ico(S.face,70):'<span class="big" style="font-size:44px;color:var(--ink)">?</span>'}</div><p aria-live="polite">${esc(S.say)||'Thinking…'}</p>${gone?`<p style="color:#ffd98a">${gone}</p>`:''}${S.view!==S.me?btn('My island','home','b'):''}`}
  if(!my)return`<div class="die">${S.bs>0&&S.face?ico(S.face,70):'<span class="big" style="font-size:44px;color:var(--ink)">?</span>'}</div><p aria-live="polite">${esc(S.say)||'Getting ready…'}</p>${btn(p.dead?'Skip to next day':'Skip ahead','skip','b',waiting())}`;
  if(S.view!==S.me)return`<p>You’re looking at a friend’s island.</p>${btn('Back to my island','home')}`;
  if(step()==='roll')return`<button class="die ${S.rolling?'roll':''}" data-a="roll" aria-label="Roll the die">${S.face&&!S.rolling?ico(S.face,70):'<span class="big" style="font-size:44px;color:var(--ink)">?</span>'}</button><p>${S.face&&!S.rolling?'You got '+NM[S.face]+(G.double?' ×2':'')+'!<br>':''}${G.rolls} ${G.rolls===1?'roll':'rolls'} left</p>${btn('Roll','roll','',S.rolling||!G.rolls)}`;
  if(step()==='build'){const c=S.item&&costOf(p,S.item);return`<div class="big" style="font-size:25px">${G.built} of 2 built</div><div class="count"><i class="${G.built>0?'on':''}"></i><i class="${G.built>1?'on':''}"></i></div><p style="min-height:58px">${G.noBuild?'Quicksand! You can’t build anything today.':G.built>1?'Nice building!':!S.item?Object.keys(COST).some(k=>(k==='spear'||!p[k])&&has(p,costOf(p,k)))?'Tap a box that says “Can build.”':'You don’t have enough to build anything right now.':!has(p,c)?'You need '+list(missing(p,S.item))+' more for that. '+DO[S.item]:ready()?'Ready! '+DO[S.item]:'Use exactly '+list(c)+'.'}</p>${btn('Build','build','',!ready())}${btn('I’m done','done','b')}`}
- if(step()==='card')return`<button class="deck" data-a="deck" aria-label="Draw a card"></button><p><b>Tap the deck!</b></p><p>${G.deck.length} cards left</p>`;
+ if(step()==='card')return`<button class="deck" data-a="deck" aria-label="Draw a card"></button><p><b>Tap the deck!</b></p><p>${cardsLeft()} cards left</p>`;
  if(step()==='eat'){const k=p.pot&&p.fire;return`${G.skipCard?'<p style="color:#8fe3a0">Safe Path: no card today!</p>':''}<p>${G.soup?'Yum! Soup is your meal and your drink. +2 health':`Eat: ${p.fish?'1 fish':'no fish, −1 health'}<br>Drink: ${R.hasFreeWater(G,p)?'free water':p.coconut?'1 coconut':'no coconut, −1 health'}`}</p>${k?btn('Soup: 3 fish','soup|fish','b',p.fish<3)+btn('Soup: 3 coconuts','soup|coconut','b',p.coconut<3):''}${btn(G.soup?'Finish':'Eat and drink','eat')}`}
  return`${ico('sun',64)}<p>${S.say}</p>${btn('End my turn','night')}`}
-function cardHtml(){const c=G.card,d=CARDS[c.id],t=TY[d.type],opts=cardButtons(),q=cardQuestion(),mine=G.turn===S.me;return`<div class="ov"><div class="card" style="border-color:${t[1]}"><header style="background:${t[1]}"><span>${d.name}</span><div style="font:800 14px 'Fira Sans Condensed',sans-serif">${t[0]}${mine?'':' for '+esc(cur().name)}</div></header>${c.ask==='bottle'&&opts?'':`<img class="pic" src="${pic(d.name)}" alt="">`}<p>${d.text}</p>${c.result?`<p class="res" aria-live="polite" style="color:${/−/.test(cardWords(c.result))?'#b3221f':'#1c6b38'}">${esc(cardWords(c.result))}</p>`:''}${q?`<p class="res">${q}</p>`:''}${opts?`<div class="opts">${opts.map(o=>btn((o[2]?ico(o[2],24):'')+o[0],o[1])).join('')}</div>`:mine?`<div class="opts">${btn('OK','ok')}</div>`:''}</div></div>`}
-function fit(){const s=document.getElementById('stage');if(!s)return;const W=innerWidth,H=innerHeight,rot=H>W&&W<600,L=rot?H:W,B=rot?W:H,w=Math.max(720,Math.min(880,380*L/B)),k=Math.min(L/w,B/380);s.style.width=w+'px';s.style.transform=`translate(-50%,-50%) ${rot?'rotate(90deg) ':''}scale(${k})`}
+function cardHtml(){const c=G.card,d=CARDS[c.id],t=TY[d.type],opts=cardButtons(),q=cardQuestion(),mine=G.turn===S.me;return`<div class="ov"><div class="card" style="border-color:${t[1]}"><header style="background:${t[1]}"><span>${d.name}</span><div style="font:800 14px 'Fira Sans Condensed',sans-serif">${t[0]}${mine?'':' for '+esc(cur().name)}</div></header>${c.ask==='bottle'&&opts?'':`<img class="pic" src="${pic(d.name)}" alt="">`}<p>${d.text}</p>${c.result?`<p class="res" aria-live="polite" style="color:${/−/.test(cardWords(c.result))?'#b3221f':'#1c6b38'}">${esc(cardWords(c.result))}</p>`:''}${q?`<p class="res">${q}</p>`:''}${S.on&&c.ask&&c.who!==S.me?`<p class="res" style="font-size:17px">${esc(G.players[c.who].name)} is choosing…</p>`:''}${opts?`<div class="opts">${opts.map(o=>btn((o[2]?ico(o[2],24):'')+o[0],o[1])).join('')}</div>`:mine?`<div class="opts">${btn('OK','ok')}</div>`:''}</div></div>`}
+// Make the picture and the game fit the screen, whichever way the phone is turned
+function fit(){{const b=document.getElementById('bg'),t=S.scr==='game'||S.scr==='ready',q=t&&innerHeight>innerWidth&&innerWidth<600;b.style.cssText=q?`width:${innerHeight}px;height:${innerWidth}px;transform:translate(-50%,-50%) rotate(90deg)`:''}const s=document.getElementById('stage');if(!s)return;const W=innerWidth,H=innerHeight,rot=H>W&&W<600,L=rot?H:W,B=rot?W:H,w=Math.max(720,Math.min(880,380*L/B)),k=Math.min(L/w,B/380);s.style.width=w+'px';s.style.transform=`translate(-50%,-50%) ${rot?'rotate(90deg) ':''}scale(${k})`}
 let lastCard='',lastScr='';
-function draw(){const o=$app.querySelector('.tall'),y=o&&S.scr===lastScr?o.scrollTop:0;lastScr=S.scr;$app.innerHTML=V[S.scr]();if(y)$app.querySelector('.tall').scrollTop=y;fit();const c=$app.querySelector('.ov .card'),id=G&&G.card?G.turn+'-'+G.day+'-'+G.card.id:'';if(c&&id===lastCard)c.style.animation='none';lastCard=id;{const b=document.getElementById('bg'),t=S.scr==='game'||S.scr==='ready',q=t&&innerHeight>innerWidth&&innerWidth<600;b.style.cssText=q?`width:${innerHeight}px;height:${innerWidth}px;transform:translate(-50%,-50%) rotate(90deg)`:''}window.claude?.hot?.snapshot(()=>({S,G}))}
+function draw(){const o=$app.querySelector('.tall'),y=o&&S.scr===lastScr?o.scrollTop:0;lastScr=S.scr;$app.innerHTML=V[S.scr]();if(y)$app.querySelector('.tall').scrollTop=y;fit();const c=$app.querySelector('.ov .card'),id=G&&G.card?G.turn+'-'+G.day+'-'+G.card.id:'';if(c&&id===lastCard)c.style.animation='none';lastCard=id;}
 function fly(k){const st=document.getElementById('stage'),a=st?.querySelector('.die'),b=st?.querySelector(`[data-b=${k}]`);if(!a||!b||!a.animate||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  const at=e=>{let x=e.offsetWidth/2-20,y=e.offsetHeight/2-20;while(e&&e!==st){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return[x,y]},[x,y]=at(a),[u,v]=at(b),d=document.createElement('div');d.className='fly';d.innerHTML=ico(k,44);d.style.cssText=`left:${x}px;top:${y}px`;st.append(d);
  d.animate([{transform:'scale(1.3)'},{transform:`translate(${(u-x)/2}px,${(v-y)/2-70}px) scale(1.6)`,offset:.5},{transform:`translate(${u-x}px,${v-y}px) scale(.8)`}],{duration:800,easing:'ease-in-out'}).onfinish=()=>d.remove()}
 addEventListener('resize',fit);
-function boot(d){if(d&&d.S){S=d.S;G=d.G||null}S.rolling=false;S.hold='';resume()}
+function boot(){resume()}
 // restart whatever was waiting on a timer
-function resume(){if(S.scr==='game'){if(G.step==='race')S.rolling=false;return advance()}draw();if(S.rules)return;if(S.scr==='wait')arrive();if(S.scr==='ready')count()}
+function resume(){if(S.on)return draw();if(S.scr==='game'){if(G.step==='race')S.rolling=false;return advance()}draw();if(S.rules)return;if(S.scr==='ready')count()}
 setTimeout(()=>[...CARDS.map(c=>c.name),...MAGIC.map(g=>'ghost '+g.name)].forEach(n=>{new Image().src=pic(n)}),1500);
 window.__t={get S(){return S},get G(){return G},set G(g){G=g},ACT,draw,advance,fast(){FAST=true}};
-if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
+boot();if(Net.rejoin()){S.notice='Going back to your game…';draw()}
 }
 </script></body></html>
