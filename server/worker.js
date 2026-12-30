@@ -59,6 +59,8 @@ export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.counts = new Map();   // how many messages each phone has sent lately
+    // Answer "ping" with "pong" without waking the room up
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
     ctx.blockConcurrencyWhile(async () => { this.room = await ctx.storage.get('room') || null; });
   }
 

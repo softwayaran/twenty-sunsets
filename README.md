@@ -17,18 +17,20 @@ Stay alive until the end of Day 20 to win. Survive with a Signal Fire and you're
 
 ## What works now
 
-- The full game on one phone, with all 62 event cards
+- Real rooms for 2 to 4 friends, each on their own phone
+- The full game with all 62 event cards
 - Ghosts, magic and the fish race
-- Pretend friends played by the computer
+- A practice game with pretend friends
 
 ## What's next
 
 - [x] The rules in their own file, with tests, so a server can be the referee
-- [x] The server that runs the rooms (the phones aren't connected to it yet)
-- [ ] Real rooms, so friends can play on their own phones
-- [ ] Only people with the room code can ask to join, and the room maker lets them in
-- [ ] A 2-minute turn timer with an "Are you still there?" warning
-- [ ] No chat, and no playing with strangers
+- [x] The server that runs the rooms
+- [x] Real rooms, so friends can play on their own phones
+- [x] Only people with the room code can ask to join, and the room maker lets them in
+- [x] A 2-minute turn timer with an "Are you still there?" warning
+- [x] No chat, and no playing with strangers
+- [ ] Block bad words in names
 
 ## What's in this folder
 
@@ -36,6 +38,7 @@ Stay alive until the end of Day 20 to win. Survive with a Signal Fire and you're
 |---|---|
 | `public/rules.js` | The referee: every rule and all 62 cards |
 | `public/bots.js` | How the pretend friends decide what to do |
+| `public/online.js` | The phone line to the server |
 | `public/index.html` | The screens: what you see and tap |
 | `server/room.js` | One room: who is in it, whose turn it is, and the turn timer |
 | `server/worker.js` | The server: sends messages between the phones and the rooms |
@@ -48,7 +51,9 @@ Stay alive until the end of Day 20 to win. Survive with a Signal Fire and you're
 
 ## Try it on a computer
 
-Open `public/index.html` in a browser. There's nothing to install.
+To practice with pretend friends, open `public/index.html` in a browser. There's nothing to install.
+
+To try real rooms, install [Node.js](https://nodejs.org), then run `npm install` and `npm run dev`.
 
 ## Check the rules
 
