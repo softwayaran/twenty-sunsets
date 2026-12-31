@@ -24,6 +24,16 @@ const rng = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 const pick = list => list[Math.floor(rng() * list.length)];
 const reply = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
+// Who is knocking? Phones on the same Wi-Fi usually count as one home. Newer internet addresses
+// (the ones with colons) come in huge bunches, so the first half stands for the whole home.
+function homeOf(ip) {
+  if (!ip?.includes(':')) return ip || 'unknown';
+  const [front, back] = ip.split('::'), parts = front ? front.split(':') : [];
+  if (back !== undefined) while (parts.length < 4) parts.push('0');
+  return parts.slice(0, 4).map(p => parseInt(p, 16).toString(16)).join(':');
+}
+const allowed = async (limit, req) => (await limit.limit({ key: homeOf(req.headers.get('CF-Connecting-IP')) })).success;
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname;
@@ -36,6 +46,7 @@ export default {
     if (path === '/api/rooms' && req.method === 'POST') {
       let name;
       try { name = JSON.parse((await req.text()).slice(0, BIGGEST_MESSAGE)).name; } catch { return reply({ error: 'Pick a name first!' }, 400); }
+      if (!await allowed(env.MAKE_LIMIT, req)) return reply({ error: 'That’s a lot of rooms! Wait a minute, then try again.' }, 429);
       for (let tries = 0; tries < 5; tries++) {
         const code = pick(WORDS) + '-' + (1000 + Math.floor(rng() * 9000));
         const made = await env.ROOMS.getByName(code).create(code, name);
@@ -49,6 +60,7 @@ export default {
     if (room && req.headers.get('Upgrade') === 'websocket') {
       const code = room[1].toUpperCase();
       if (!CODE.test(code)) return reply({ error: 'That code doesn’t look right.' }, 400);
+      if (!await allowed(env.JOIN_LIMIT, req)) return reply({ error: 'Too many tries. Wait a minute, then try again.' }, 429);
       return env.ROOMS.getByName(code).fetch(req);
     }
     return reply({ error: 'Not found' }, 404);
