@@ -116,3 +116,12 @@ test('a phone that sends far too much gets cut off', async () => {
   await ann.until(p => p.bye, 'goodbye');
   assert.match(ann.bye, /Slow down/);
 });
+// Keep this one last, because it uses up the limit.
+test('one home can’t make rooms without stopping', async () => {
+  const answers = [];
+  for (let i = 0; i < 25; i++) answers.push(await fetch(HTTP + '/api/rooms', { method: 'POST', body: '{"name":"Ann"}' }));
+  const no = answers.find(a => a.status === 429);
+  assert.ok(no, 'nobody was told to wait');
+  assert.match((await no.json()).error, /Wait a minute/);
+  assert.equal((await fetch(HTTP + '/')).status, 200, 'the game itself still opens');
+});

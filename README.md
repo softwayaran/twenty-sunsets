@@ -30,6 +30,7 @@ Stay alive until the end of Day 20 to win. Survive with a Signal Fire and you're
 - [x] Only people with the room code can ask to join, and the room maker lets them in
 - [x] A 2-minute turn timer with an "Are you still there?" warning
 - [x] No chat, and no playing with strangers
+- [x] A limit on how many rooms one home can make in a minute
 - [ ] Block bad words in names
 
 ## What's in this folder
